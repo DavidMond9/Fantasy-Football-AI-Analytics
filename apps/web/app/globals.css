@@ -1,0 +1,19 @@
+* { box-sizing: border-box }
+body { background: #101b22; color: #f6f8fc; font: 17px/1.5 system-ui; margin: 0 }
+main { width: min(920px, 90%); margin: auto }
+header, button, form { display: flex; align-items: center; gap: 12px }
+header { font-size: 22px; font-weight: 750; padding: 24px 0; border-bottom: 1px solid #34424a }
+small, header svg, article svg, b { color: #83edc3 }
+small { letter-spacing: 2px; font-weight: 700; font-size: 12px }
+section { padding: 10vh 0 }
+h1 { font-size: clamp(36px, 6vw, 64px); letter-spacing: -.05em; line-height: 1.08; margin: 14px 0 }
+p { color: #c1cdd4 }
+form { margin: 28px 0; flex-wrap: wrap }
+input, button, article { padding: 16px 20px; border-radius: 12px; font: inherit }
+input, article { background: #192933; color: inherit; border: 1px solid #344650 }
+input { flex: 1; min-width: 0; width: 100% }
+button { background: #83edc3; color: #10231d; font-weight: 700; border: none; cursor: pointer }
+button:disabled { opacity: .6 }
+aside { display: grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap: 14px; margin: 14px 0 36px }
+article svg { display: block; margin-bottom: 20px }
+@media(max-width: 540px) { form { flex-direction: column; align-items: stretch } button { justify-content: center } }
