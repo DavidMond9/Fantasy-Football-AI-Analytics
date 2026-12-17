@@ -29,6 +29,7 @@ def calculate(data, plan):
         return {"summary": "No matching draft picks were recorded. Check the draft and keeper flags.", "rows": []}
     selected = {p["player"] for p in picks if (p["round"] == plan.exclude_round if plan.exclude_round else p["keeper"])}
     scores = defaultdict(float)
+    contributions = defaultdict(list)
     if metric == "wins":
         scores.update({t["id"]: t["wins"] for t in data["teams"]})
     elif metric == "trades":
@@ -48,6 +49,15 @@ def calculate(data, plan):
                     return {"summary": f"Week {g['week']} has incomplete or adjusted scoring. I can’t verify this ranking.", "rows": []}
                 value = sum(p["points"] for p in lineup if not draft or
                             ((p["player"] in selected) == (metric == "keeper_points")))
+            if draft or metric in ("bench", "best_week"):
+                if metric == "best_week":
+                    lineup = g["starters"]
+                    if key not in scores or value > scores[key]:
+                        contributions[key] = [(g["week"], lineup)]
+                else:
+                    included = [p for p in lineup if not draft or
+                                ((p["player"] in selected) == (metric == "keeper_points"))]
+                    contributions[key].append((g["week"], included))
             scores[key] = max(scores.get(key, value), value) if metric == "best_week" else scores[key] + value
     rows = sorted([{"team": t["id"], "name": t["name"], "value": round(scores[t["id"]], 2)}
                    for t in data["teams"] if t["id"] in scores], key=lambda r: -r["value"])
@@ -61,7 +71,29 @@ def calculate(data, plan):
     if plan.exclude_round:
         scope += f" · Round {plan.exclude_round} removed, no substitutions"
     winners = ", ".join(r["name"] for r in rows if r["value"] == rows[0]["value"])
-    return {"summary": f"{winners} — {rows[0]['value']:g} {label}{scope}", "rows": rows, "metric": label + scope}
+    result = {"summary": f"{winners} — {rows[0]['value']:g} {label}{scope}", "rows": rows, "metric": label + scope}
+    if contributions:
+        result["breakdowns"] = []
+        for row in rows:
+            if row["value"] != rows[0]["value"]:
+                break
+            weeks = contributions[row["team"]]
+            groups = defaultdict(list)
+            for week, lineup in weeks:
+                for p in lineup:
+                    groups[p["player"]].append(p)
+            if not groups or any(p["points"] is None for group in groups.values() for p in group):
+                continue
+            parts = sorted([[group[0]["name"], len(group), round(sum(p["points"] for p in group), 2)]
+                            for group in groups.values()], key=lambda p: -p[2])
+            if abs(sum(p[2] for p in parts)-row["value"]) >= 0.005:
+                result["validation_note"] = "Player totals differ from the official score."
+                continue
+            title = row["name"] + (f" · Week {weeks[0][0]}" if metric == "best_week" else " · Player contributions")
+            result["breakdowns"].append(dict(title=title, inline=True, verified=row["value"],
+                columns=["Player", "Bench weeks" if metric == "bench" else "Starts", "Points"],
+                rows=parts, truncated=False))
+    return result
 
 
 def across_seasons(seasons, plan):

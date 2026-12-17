@@ -1,8 +1,13 @@
 import os
+from contextlib import closing
+
+from .trades import trade_answer
+from .warehouse import warehouse
 
 from .analytics import Plan, calculate, across_seasons
 from .analyst import investigate
 from .impact import report
+from .scenarios import scenario
 
 PROMPTS = {
     "Who was the unluckiest and why?": ("luck", None),
@@ -12,6 +17,7 @@ PROMPTS = {
     "Who had the highest scoring week?": ("best_week", None),
     "Rank teams by bench points.": ("bench", None),
     "Rank teams by wins.": ("wins", None),
+    "Who gained the most net points from trades?": ("trade_net", None),
     "Who made the most trades?": ("trades", None),
 }
 
@@ -26,6 +32,9 @@ METHOD = {
 
 
 async def answer(data, question, previous, seasons=None, deep=False):
+    replay = scenario(question, seasons or [data])
+    if replay is not None:
+        return replay
     ready = bool(os.getenv("OPENAI_API_KEY"))
     if ready and (deep or question not in PROMPTS or
                   (seasons and PROMPTS[question][0] in ("luck", "impact"))):
@@ -39,6 +48,9 @@ async def answer(data, question, previous, seasons=None, deep=False):
         else:
             return dict(summary="Choose a suggested question or configure OPENAI_API_KEY for analysis.", rows=[])
     metric, excluded = PROMPTS[question]
+    if metric == "trade_net":
+        with closing(warehouse([data])) as db:
+            return trade_answer(db, [data["year"]])
     if metric == "impact":
         if seasons:
             return dict(summary="Choose one season for this report.", rows=[])

@@ -13,13 +13,42 @@ export type Session = {
   ai: boolean;
   model: string;
 };
+export type TradePlayer = {
+  player: string;
+  year: number;
+  week: number;
+  partner: string;
+  points: number;
+  starts: { week: number; points: number }[];
+};
+export type TradeDetail = {
+  team: string;
+  incoming: number;
+  outgoing: number;
+  net: number;
+  received: TradePlayer[];
+  sent: TradePlayer[];
+};
 export type Message = {
+  trade_details?: TradeDetail[];
+  validation_note?: string;
   question: string;
   metric_label?: string;
+  metrics?: [string, number | string][];
+  insights?: string[];
+  refreshed?: boolean;
+  method?: string;
+  chart?: {
+    title: string;
+    labels: string[];
+    series: { name: string; values: (number | null)[] }[];
+  };
   explanation?: string;
   caveats?: string;
   tables?: {
     title?: string;
+    inline?: boolean;
+    verified?: number;
     columns: string[];
     rows: (string | number | null)[][];
     truncated: boolean;

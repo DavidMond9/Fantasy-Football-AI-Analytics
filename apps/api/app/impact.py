@@ -71,7 +71,7 @@ METHOD = ("A snap drop means a QB, RB, WR or TE played positive offensive snaps 
           "Missing snaps, byes and zero-snap absences are excluded from this estimate.")
 
 
-def report(s, focus=None):
+def report(s, focus=None, minimum=3):
     data = metrics(s)
     if not data:
         return None
@@ -86,6 +86,8 @@ def report(s, focus=None):
             continue
         for p in g.get("starters", []):
             rec = data.get((p["player"], g["week"]), {})
+            if rec.get("prior_games", 0) < minimum:
+                continue
             if rec.get("snap_drop") is not None:
                 monitored += 1
             if rec.get("snap_drop") != 1 or rec.get("shortfall") is None:
@@ -105,7 +107,8 @@ def report(s, focus=None):
                      key=lambda row: -row["value"])
     result = dict(rows=ranking, summary=f"{len(evidence)} of {drops} sharp starter snap drops "
                   f"had a same-week injury note across {monitored} eligible starts.",
-                  explanation=METHOD, source="nflverse + Sleeper · Regular season")
+                  explanation=METHOD.replace("3–4", "4") if minimum == 4 else METHOD, source="nflverse + Sleeper · Regular season")
+    result["adjustments"] = [[team, week, round(value,2)] for (week, team),value in adjustments.items()]
     if evidence:
         result["evidence"] = [dict(id=1, purpose="Starter snap drops with injury notes",
             columns=["Team","Week","Player","Note","Snap share","Typical pts","Actual pts","Gap"],

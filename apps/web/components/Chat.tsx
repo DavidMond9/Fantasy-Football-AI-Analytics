@@ -47,6 +47,14 @@ export function Chat({
   }
   useLayoutEffect(() => {
     bottom();
+    const feed = list.current;
+    const turn = feed?.querySelector<HTMLElement>(".turn:last-child");
+    if (feed && turn && turn.offsetHeight > feed.clientHeight - 40) {
+      feed.scrollTop +=
+        turn.getBoundingClientRect().top -
+        feed.getBoundingClientRect().top -
+        14;
+    }
     offer(false);
   }, [items.length, pending]);
   useLayoutEffect(() => {
@@ -89,7 +97,12 @@ export function Chat({
         aria-label="League conversation"
         onScroll={(e) => {
           const el = e.currentTarget;
-          offer(el.scrollHeight - el.scrollTop - el.clientHeight > 160);
+          const latest = el.querySelector(".turn:last-child");
+          offer(
+            !!latest &&
+              latest.getBoundingClientRect().top >
+                el.getBoundingClientRect().bottom,
+          );
         }}
       >
         <div className="thread">
@@ -204,7 +217,8 @@ export function Chat({
               </summary>
               <p>
                 AI questions send selected league results and up to three prior
-                exchanges to OpenAI. Standard shortcuts use the latest season. Ask for other years by name.
+                exchanges to OpenAI. Standard shortcuts use the latest season.
+                Ask for other years by name.
               </p>
             </details>
             <button

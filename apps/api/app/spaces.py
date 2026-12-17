@@ -5,10 +5,13 @@ import time
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from .providers.nfl import refresh
+from .providers.draft_scores import refresh_scores
 from pydantic import BaseModel, Field
 
 from .auth import current
 from .presentation import present
+from .scenarios import scenario
+from .trades import restore, saved_trade
 from .chat import PROMPTS, answer
 from .analyst import model_name
 from .db import access, database
@@ -48,6 +51,8 @@ async def load(body: Import, background: BackgroundTasks, user=Depends(current))
             q("insert into seasons values(?,?,?,?)", space, s["year"], s["id"], json.dumps(s))
     if source == "sleeper":
         background.add_task(refresh, [s["year"] for s in seasons])
+        for snapshot in seasons:
+            background.add_task(refresh_scores, snapshot)
     return {"id": space}
 
 
@@ -72,7 +77,26 @@ def details(space: str, year: int | None = None, user=Depends(current)):
         access(q, user, space)
         years = [r["year"] for r in q("select year from seasons where space=? order by year desc", space)]
         year = year or years[0]
-        return dict(data=read(q, user, space, year), years=years, messages=[present(m) for m in history(q, user, space)])
+        data = read(q, user, space, year)
+        messages = history(q, user, space)
+        legacy = [m for m in messages if saved_trade(m)]
+        refreshable = [m for m in messages if not m.get("replay") and m.get("evidence")
+                       and len(m.get("years") or [m.get("year")]) == 1 and
+                       any(k in m["question"].lower() for k in ("draft", "injur"))]
+        if legacy or refreshable:
+            seasons = [json.loads(row["payload"]) for row in q(
+                "select payload from seasons where space=?", space)]
+    cache = {}
+    for m in refreshable:
+        key = m["question"], (m.get("years") or [m.get("year")])[0]
+        if key not in cache:
+            subset = [s for s in seasons if s["year"] == key[1]]
+            cache[key] = scenario(m["question"], subset) if subset else None
+        if cache[key] and cache[key].get("replay"):
+            m.update(cache[key], evidence=[], refreshed=True)
+    for m in legacy:
+        restore(m, seasons, cache)
+    return dict(data=data, years=years, messages=[present(m) for m in messages])
 
 
 class Question(BaseModel):

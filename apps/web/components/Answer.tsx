@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { ChartNoAxesCombined, ChevronDown } from "lucide-react";
 import { Message } from "../lib/api";
+import { ScoreChart, chartFor } from "./ScoreChart";
+import { TradeBreakdown } from "./TradeBreakdown";
 
 type Grid = NonNullable<Message["tables"]>[number];
 
@@ -15,7 +17,7 @@ function format(value: string | number | null, column: string) {
 }
 
 function Scoreboard({ grid }: { grid: Grid }) {
-  const [expanded, set] = useState(false);
+  const [expanded, set] = useState(grid.rows.length <= 10);
   return (
     <div className="scoreboard">
       <div className="window">
@@ -50,7 +52,7 @@ function Scoreboard({ grid }: { grid: Grid }) {
           </tbody>
         </table>
       </div>
-      {grid.rows.length > 5 && (
+      {grid.rows.length > 10 && (
         <button className="plain expand" onClick={() => set(!expanded)}>
           {expanded ? "Show fewer" : "Show all " + grid.rows.length}
           <ChevronDown size={14} />
@@ -64,14 +66,7 @@ function Scoreboard({ grid }: { grid: Grid }) {
 export function Answer({ m }: { m: Message }) {
   const ranked = m.rows.length > 0;
   const groups = m.tables ?? [];
-  const headline =
-    m.summary.length > 180 && groups.length ? "League results" : m.summary;
-  const old = headline !== m.summary;
-  const notes = [
-    old ? m.summary : "",
-    m.explanation,
-    m.caveats && m.caveats.length > 130 ? m.caveats : "",
-  ].filter(Boolean);
+  const chart = chartFor(m);
   return (
     <div className="response">
       <div className="bot">
@@ -81,7 +76,33 @@ export function Answer({ m }: { m: Message }) {
           {m.years?.join(" · ") || (m.all_seasons ? "All seasons" : m.year)}
         </span>
       </div>
-      <div className="headline">{headline}</div>
+      <div className="headline">{m.summary}</div>
+      {m.refreshed && (
+        <div className="note">
+          Recalculated from the latest imported lineups
+        </div>
+      )}
+      {m.metrics && (
+        <div className="metrics">
+          {m.metrics.map(([name, value]) => (
+            <div key={name}>
+              <span>{name}</span>
+              <b>{value}</b>
+            </div>
+          ))}
+        </div>
+      )}
+      {m.caveats && <p className="note">{m.caveats}</p>}
+      {chart && <ScoreChart chart={chart} />}
+      {m.insights?.map((v, i) => (
+        <p key={i} className="insight">
+          {v}
+        </p>
+      ))}
+      {m.explanation && <p className="insight">{m.explanation}</p>}
+      {m.trade_details?.map((trade, i) => (
+        <TradeBreakdown key={i} trade={trade} />
+      ))}
       {ranked && (
         <Scoreboard
           grid={{
@@ -96,7 +117,17 @@ export function Answer({ m }: { m: Message }) {
         />
       )}
       {groups.map((grid, i) =>
-        grid.title ? (
+        grid.inline ? (
+          <section className="support" key={i}>
+            <strong>{grid.title}</strong>
+            <Scoreboard grid={grid} />
+            {grid.verified !== undefined && (
+              <div className="note">
+                ✓ Adds up to {format(grid.verified, "points")}
+              </div>
+            )}
+          </section>
+        ) : grid.title ? (
           <details key={i}>
             <summary>{grid.title}</summary>
             <Scoreboard grid={grid} />
@@ -105,15 +136,11 @@ export function Answer({ m }: { m: Message }) {
           <Scoreboard key={i} grid={grid} />
         ),
       )}
-      {m.caveats && m.caveats.length <= 130 && (
-        <div className="note">{m.caveats}</div>
-      )}
-      {notes.length > 0 && (
+      {m.validation_note && <div className="note">{m.validation_note}</div>}
+      {m.method && (
         <details>
           <summary>How it’s calculated</summary>
-          {notes.map((n, i) => (
-            <p key={i}>{n}</p>
-          ))}
+          <p>{m.method}</p>
         </details>
       )}
     </div>
