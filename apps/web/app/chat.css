@@ -1,0 +1,405 @@
+.arena {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  padding: 0;
+  overflow: hidden;
+  background: #0c1317;
+}
+.arena .top {
+  padding: 0 3%;
+  height: 65px;
+  flex: none;
+  gap: 18px;
+  background: #10191e;
+}
+.top .brand {
+  font-size: 19px;
+  margin: 0;
+  white-space: nowrap;
+  gap: 6px;
+}
+.arena .icon {
+  padding: 7px;
+}
+.leagueName {
+  margin-right: auto;
+  padding-left: 18px;
+  border-left: 1px solid var(--edge);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.top select {
+  padding: 8px 12px;
+  font-size: 14px;
+  background: #182429;
+}
+.drawer {
+  margin: 0;
+  max-height: none;
+  height: 100dvh;
+  width: min(360px, 95vw);
+  background: #10191e;
+  border: none;
+  border-right: 1px solid var(--edge);
+  padding: 24px;
+}
+.drawer::backdrop {
+  background: #04090cb5;
+  backdrop-filter: blur(4px);
+}
+.drawer small {
+  margin: 28px 0 10px;
+}
+.drawer fieldset button {
+  justify-content: flex-start;
+  width: 100%;
+  padding: 10px;
+}
+.drawer p {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.records {
+  width: min(1050px, 96%);
+  margin: 0 auto;
+  padding: 20px;
+  overflow: auto;
+}
+.conversation {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  position: relative;
+  --reading: min(840px, 92%);
+}
+.feed {
+  overflow: auto;
+  flex: 1;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable both-edges;
+  scrollbar-color: #34444b transparent;
+}
+.thread,
+.dock {
+  width: var(--reading);
+  margin: 0 auto;
+}
+.thread {
+  padding: 30px 0 8px;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.welcomeChat {
+  margin: auto;
+  text-align: center;
+  width: min(100%, 700px);
+  padding: 16px 0 40px;
+}
+.welcomeChat svg,
+.bot svg {
+  color: var(--mint);
+}
+.welcomeChat h1 {
+  font-size: clamp(28px, 4vw, 44px);
+  margin: 12px 0;
+}
+.welcomeChat p {
+  font-size: 14px;
+  margin: 0 0 28px;
+}
+.welcomeChat > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.welcomeChat button,
+.ideas button {
+  justify-content: space-between;
+  text-align: left;
+  background: #141e24;
+  color: #e3edee;
+  font-weight: 500;
+  padding: 18px;
+  line-height: 1.5;
+}
+.welcomeChat button:hover,
+.ideas button:hover {
+  background: #20312f;
+  border-color: #4c816e;
+}
+.welcomeChat button svg,
+.ideas button svg {
+  flex: none;
+}
+.turn {
+  margin-bottom: 32px;
+  overflow-wrap: anywhere;
+}
+.bubble {
+  max-width: min(82%, 630px);
+  width: fit-content;
+  margin: 0 0 23px auto;
+  white-space: pre-wrap;
+  padding: 12px 18px;
+  border: 1px solid #35484f;
+  border-radius: 19px 19px 4px 19px;
+  background: #23353e;
+  line-height: 1.55;
+  font-size: 15px;
+}
+.response {
+  max-width: 740px;
+}
+.answerYears {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  margin-left: 4px;
+}
+.bot {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--mint);
+  font-size: 13px;
+  font-weight: 650;
+}
+.headline {
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  font-size: 18px;
+  line-height: 1.45;
+  margin: 8px 0 12px;
+  white-space: pre-line;
+}
+.scoreboard {
+  margin: 12px 0;
+  border: 1px solid #2a393f;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #131e24;
+}
+.window {
+  overflow: auto;
+}
+.window td,
+.window th {
+  padding: 12px 16px;
+  font-size: 14px;
+  text-align: left;
+}
+.window th {
+  font-size: 12px;
+  color: #aec0c5;
+  font-weight: 500;
+  background: #19262d;
+}
+.window td.numeric,
+.window th.numeric {
+  text-align: right;
+}
+.window td:first-child.numeric,
+.window th:first-child.numeric {
+  width: 40px;
+  text-align: center;
+  color: var(--muted);
+}
+.window tr:first-child td {
+  color: #bcf8ce;
+  background: #162b29;
+  font-weight: 600;
+}
+.window tr:last-child td {
+  border: 0;
+}
+.window td:last-child.numeric {
+  font-weight: 650;
+}
+.expand {
+  width: 100%;
+  font-size: 13px;
+  border-top: 1px solid var(--edge);
+  border-radius: 0;
+}
+.response details,
+.tools details {
+  margin: 8px 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+}
+.response details summary {
+  width: fit-content;
+}
+.response details p {
+  max-width: 68ch;
+  line-height: 1.6;
+}
+.note {
+  font-size: 13px;
+  color: #b8c8cb;
+}
+.dock {
+  flex: none;
+  position: relative;
+  padding: 8px 0 max(20px, env(safe-area-inset-bottom));
+}
+.composer {
+  border-radius: 21px;
+  padding: 14px 14px 10px;
+  background: #162228;
+  border: 1px solid #35464e;
+  box-shadow: 0 8px 28px #0003;
+}
+.composer:focus-within {
+  border-color: #639881;
+}
+.composer textarea {
+  display: block;
+  background: none;
+  border: 0;
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  resize: none;
+  outline: none;
+  padding: 2px 5px;
+  line-height: 1.45;
+}
+.composer textarea::placeholder {
+  color: #9aadb5;
+}
+.tools {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 10px;
+}
+.tools .plain,
+.tools select {
+  background: transparent;
+  border: 1px solid #34464d;
+  color: #c1d1d6;
+  font-size: 13px;
+  padding: 7px 10px;
+  font-weight: 500;
+  gap: 6px;
+}
+.tools select {
+  max-width: 150px;
+}
+.tools option {
+  background: #162228;
+}
+.tools details summary {
+  display: flex;
+  padding: 4px;
+}
+.tools details p {
+  position: absolute;
+  bottom: 68px;
+  left: 0;
+  max-width: 360px;
+  padding: 15px;
+  border-radius: 12px;
+  background: #202e35;
+}
+.send {
+  margin-left: auto;
+  padding: 8px;
+  border-radius: 50%;
+}
+.latest {
+  position: absolute;
+  top: -38px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 14px;
+  border-radius: 23px;
+  background: #24343b;
+  color: white;
+  box-shadow: 0 5px 18px #0006;
+}
+.ideas {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  background: #162228;
+  border: 1px solid var(--edge);
+  padding: 8px;
+  border-radius: 18px;
+  width: min(480px, 100%);
+  max-height: 45dvh;
+  overflow: auto;
+  box-shadow: 0 8px 30px #0006;
+}
+.ideas button {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 10px;
+}
+@media (max-width: 660px) {
+  .arena .top {
+    gap: 7px;
+    height: 56px;
+  }
+  .top .brand {
+    display: none;
+  }
+  .leagueName {
+    border: 0;
+    padding: 0;
+  }
+  .top select {
+    padding: 7px;
+  }
+  .welcomeChat > div {
+    grid-template-columns: 1fr;
+  }
+  .welcomeChat button {
+    padding: 12px;
+  }
+  .feed {
+    scrollbar-gutter: auto;
+  }
+  .bubble {
+    max-width: 94%;
+  }
+  .window td,
+  .window th {
+    padding: 10px 9px;
+    font-size: 13px;
+  }
+  .window td:not(.numeric) {
+    white-space: normal;
+    min-width: 98px;
+  }
+  .tools select {
+    max-width: 110px;
+  }
+  .dock {
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .composer {
+    padding: 10px;
+  }
+  .thread {
+    padding-top: 16px;
+  }
+  .welcomeChat {
+    padding: 6px 0 12px;
+  }
+  .welcomeChat p {
+    margin-bottom: 12px;
+  }
+}
