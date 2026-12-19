@@ -6,10 +6,14 @@ import statistics
 import time
 from collections import defaultdict
 
-from .impact import SCHEMA, TEXT, NUM, metrics
+from .impact import SCHEMA, TEXT, NUM, metrics, cross_season_metrics
+
+HISTORY = ("cross_prior_games", "cross_previous_season_games", "usage_eligible", "cross_eligible",
+           "cross_usual_points", "cross_usual_share", "cross_snap_drop", "cross_shortfall",
+           "cross_target_share_delta", "cross_carries_delta", "cross_targets_delta")
 
 TABLES = {
-    "nfl": SCHEMA,
+    "nfl": SCHEMA + "".join(f", {field} real" for field in HISTORY),
     "teams": "season int, team int, manager text, name text, wins int, losses int, ties int, points_for real",
     "games": """season int, week int, team int, playoff int, opponent int, points real,
         against real, margin real, win real, expected_win real, lost_wins real, score_rank int,
@@ -27,7 +31,13 @@ TABLES = {
 }
 
 
-def populate(db, seasons):
+def nfl_context(seasons):
+    data = {s["year"]: metrics(s) for s in seasons}
+    return data, cross_season_metrics(seasons, data)
+
+
+def populate(db, seasons, context=None):
+    data, history = context or nfl_context(seasons)
     managers = {}
     for table, fields in TABLES.items():
         db.execute(f"create table {table} ({fields})")
@@ -40,8 +50,10 @@ def populate(db, seasons):
              for p in g["starters"] + g["bench"]}
     for s in sorted(seasons, key=lambda item: item["year"]):
         y = s["year"]
-        for (player, week), record in metrics(s).items():
-            add("nfl", y, week, player, *(record.get(k) for k in TEXT + NUM))
+        for (player, week), record in data[y].items():
+            prior = history[y].get((player, week), {})
+            add("nfl", y, week, player, *(record.get(k) for k in TEXT + NUM),
+                *(prior.get(k) for k in HISTORY))
         slots = s.get("positions") or []
         positions = s.get("player_positions", {})
         settings = s.get("settings", {})
@@ -135,9 +147,9 @@ def authorize(op, arg, function, schema, source):
     return sqlite3.SQLITE_DENY
 
 
-def warehouse(seasons):
+def warehouse(seasons, context=None):
     db = sqlite3.connect(":memory:", cached_statements=0)
-    populate(db, seasons)
+    populate(db, seasons, context)
     db.execute("pragma temp_store=memory")
     db.execute("pragma query_only=on")
     db.execute("pragma trusted_schema=off")

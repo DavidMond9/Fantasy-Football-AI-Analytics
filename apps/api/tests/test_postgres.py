@@ -53,6 +53,12 @@ class MigrationTest(unittest.TestCase):
         self.assertEqual(migrate(url)["seasons"], 4)
         self.assertEqual(migrate(url)["messages"], 1)
         os.environ["DATABASE_URL"] = url
+        from app import usage
+        with patch.dict(os.environ, AI_DAILY_CALL_LIMIT="1"):
+            key = usage.reserve("fake", "test")
+            usage.finish(key, "completed", 5, {"input_tokens": 40, "output_tokens": 10}, None)
+            row = usage.report(usage.today())["models"][0]
+            self.assertEqual((row["input_tokens"], row["mean_ms"]), (40, 5))
         with TestClient(app, headers=headers) as client:
             client.cookies.set("iq", cookie)
             self.assertEqual(client.get(space).status_code, 401)

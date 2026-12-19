@@ -82,3 +82,47 @@ def supplements(s):
             value = sum((row.get(k) or 0)*v for k,v in rules.items() if v)
             result[w,pid] = (round(value,2),source)
         return result
+
+
+def missing_scores(season):
+    """Return missing player-weeks and players disqualified by contradictory scores."""
+    last = season["settings"].get("last_scored_leg")
+    games = [g for g in season["games"] if not g["playoff"] and g.get("matchup") is not None
+             and (last is None or g["week"] <= last)]
+    observed = {(g["week"], p["player"]): p["points"] for g in games
+                for p in g["starters"] + g["bench"] if p.get("points") is not None}
+    required = {(g["week"], p["player"]) for g in games for p in season["picks"]
+                if p.get("player") not in (None, "", "0")}
+    extra = supplements(season)
+    conflicts = {pid for w, pid in required.intersection(observed, extra)
+                 if abs(observed[w, pid] - extra[w, pid][0]) > .011}
+    missing = {(w, pid) for w, pid in required - observed.keys()
+               if (w, pid) not in extra or pid in conflicts}
+    return missing, conflicts
+
+
+def candidate(pid, stats, record, rules):
+    """Require positive evidence. A release, absent roster or absent box score cannot prove zero."""
+    import math
+    if not rules or not isinstance(stats, dict) or len(stats) < 100:
+        return None
+    if pid in stats:
+        raw = stats[pid]
+        if (not isinstance(raw, dict) or not any(k in raw and v for k, v in rules.items())
+                or any(type(v) not in (int, float) or not math.isfinite(v) for v in raw.values())
+                or record.get("roster_status") == "INA"):
+            return None
+        return json.dumps(raw), "Weekly stats"
+    if (record.get("roster_status") == "INA" and not record.get("game_log")
+            and not any(record.get(k) for k in ("offense_snaps", "defense_snaps", "special_snaps"))):
+        return "{}", "Inactive"
+    return None
+
+
+def insert_missing(entries):
+    if not entries:
+        return 0
+    with storage(write=True) as db:
+        return sum(db.execute(
+            "insert into draft_stats(season,week,player,stats,source) values(?,?,?,?,?) "
+            "on conflict(season,week,player) do nothing", row).rowcount for row in entries)

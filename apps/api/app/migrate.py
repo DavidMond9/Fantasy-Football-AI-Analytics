@@ -83,6 +83,8 @@ def migrate(url=None, *, rollback=False, league=None, nfl=None):
             if not pg.execute("select to_regclass('league_iq.accounts')").fetchone()[0]:
                 pg.execute((MIGRATIONS/"0002_workspace.sql").read_text(encoding="utf8"))
             pg.execute((MIGRATIONS/"0003_nfl.sql").read_text(encoding="utf8"))
+            pg.execute((MIGRATIONS/"0004_analytics.sql").read_text(encoding="utf8"))
+            pg.execute((MIGRATIONS/"0005_model_usage.sql").read_text(encoding="utf8"))
             pg.execute("set local search_path to league_iq")
             for name in [*WORKSPACE, *NFL]:
                 pg.execute(f"lock table {name} in share row exclusive mode")
@@ -120,4 +122,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

@@ -4,11 +4,13 @@ from contextlib import ExitStack, closing
 import json
 import os
 import sqlite3
+import secrets
 
 import httpx
 from fastapi import HTTPException
 
-from .warehouse import TABLES, query, warehouse
+from . import usage
+from .warehouse import TABLES, query, warehouse, nfl_context
 from .trades import trade_answer
 
 
@@ -88,6 +90,11 @@ plus rows with action adds or drops. Count DISTINCT move IDs for trades. Never i
 game stats, keeper costs, eligibility, injury or bye status from zero points. Stay within scope.
 nfl is nflverse weekly data for rostered players. LEFT JOIN lineups to nfl USING(season,week,player).
 snap_share and usual_share are offensive fractions 0..1. Unknown data is NULL, not zero.
+For historical workload trends use usage_eligible=1. cross_*_delta is current minus median of
+four prior regular-season games with positive snaps and known points on the same observed NFL
+team and position. cross_previous_season_games counts games carried from the immediately prior year.
+Use cross_eligible=1 for historical point estimates (same scoring rules) and disclose carryover.
+These are optional historical comparisons. Keep standard injury calculations season-only by default.
 report_status is pregame; practice_note and injury are weekly notes, not proof of an exit or a diagnosis.
 Do not count generic roster_status RES as confirmed injury. Missing NFL rows may include byes.
 For luck report schedule lost_wins separately from injury context. Aggregate games before joining lineups.
@@ -101,15 +108,13 @@ label assumptions, apply adjustments to both opponents and preserve ties. Includ
 Tables:\n""" + "\n".join(f"{key}({fields})" for key, fields in TABLES.items())
 
 
-async def step(client, model, payload):
-    response = await client.post("https://api.openai.com/v1/responses",
+async def step(client, model, payload, request_id):
+    body = await usage.post(client, model, request_id,
         headers={"Authorization": "Bearer " + os.environ["OPENAI_API_KEY"]},
         json={"model": model, "instructions": GUIDE, "store": False,
               "input": json.dumps(payload, ensure_ascii=False),
               "reasoning": {"effort": "medium"}, "text": {"format": FORMAT},
               "max_output_tokens": 4000})
-    response.raise_for_status()
-    body = response.json()
     for item in body.get("output", []):
         if item.get("type") == "message" and body.get("status") == "completed":
             for part in item.get("content", []):
@@ -120,19 +125,21 @@ async def step(client, model, payload):
 
 async def analyze(seasons, question, previous, deep=False):
     model = "gpt-6.3-astra" if deep else model_name()
+    request_id = secrets.token_hex(16)
     evidence = []
     payload = dict(seasons=sorted(s["year"] for s in seasons), question=question,
                    recent=previous[-3:], evidence=evidence, errors=[])
     selected = None
     with ExitStack() as stack:
-        db = stack.enter_context(closing(warehouse(seasons)))
+        context = nfl_context(seasons)
+        db = stack.enter_context(closing(warehouse(seasons, context)))
         payload["coverage"] = query(db, """select season, min(week) first_week, max(week) last_week,
             sum(lineup_verified) verified, count(*) team_weeks from games group by season""")
         async with httpx.AsyncClient(timeout=65) as client:
             for remaining in range(7 if deep else 5, -1, -1):
                 payload["queries_remaining"] = remaining
                 payload["action"] = "Query or answer" if remaining else "Return your final answer now, no SQL."
-                item = await step(client, model, payload)
+                item = await step(client, model, payload, request_id)
                 years = sorted(set(item.get("years", payload["seasons"])))
                 if not years or not set(years).issubset(payload["seasons"]):
                     available = ", ".join(map(str, payload["seasons"]))
@@ -141,7 +148,7 @@ async def analyze(seasons, question, previous, deep=False):
                     selected = years
                     if years != payload["seasons"]:
                         subset = [s for s in seasons if s["year"] in years]
-                        db = stack.enter_context(closing(warehouse(subset)))
+                        db = stack.enter_context(closing(warehouse(subset, context)))
                 elif years != selected:
                     payload["errors"].append(dict(error="Keep the same requested years", years=selected))
                     continue

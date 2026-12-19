@@ -29,7 +29,7 @@ def init():
     if os.getenv("DATABASE_URL"):
         with database() as query:
             for table in ("accounts","sessions","spaces","members","invites","seasons","messages",
-                          "nfl_week","draft_stats","refreshed"):
+                          "nfl_week","draft_stats","refreshed","model_usage"):
                 query(f"select 1 from {table} limit 0")
     else:
         path = Path(__file__).resolve().parents[3] / "supabase/migrations/0002_workspace.sql"
@@ -39,6 +39,10 @@ def init():
                     query(statement.replace("create table", "create table if not exists"))
                 if statement.strip().startswith("create index"):
                     query(statement.replace("create index", "create index if not exists"))
+            usage = path.with_name("0005_model_usage.sql").read_text(encoding="utf8")
+            for statement in usage.split(";"):
+                if statement.strip().startswith(("create table", "create index")):
+                    query(statement)
 
 
 def access(q, user, space, admin=False):

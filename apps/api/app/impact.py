@@ -149,3 +149,81 @@ def simulate(s, adjustments, names):
         return dict(id=2, purpose="Both teams adjusted using the same scoring baseline",
                     columns=["Week", "Team A", "Team B", "Official", "What-if", "Result"],
                     rows=results, truncated=False)
+
+
+def _comparison(rec, points, prior, year):
+    """Compare a starter or bench appearance with four strictly earlier games."""
+    result = dict(cross_prior_games=len(prior),
+                  cross_previous_season_games=sum(y < year for y, _, _ in prior),
+                  cross_eligible=0, cross_usual_points=None, cross_usual_share=None,
+                  cross_snap_drop=None, cross_shortfall=None, confirmed_exit=None,
+                  cross_target_share_delta=None, cross_carries_delta=None, cross_targets_delta=None)
+    if len(prior) < 4:
+        return result
+    history = [(r["snap_share"], score) for _, r, score in prior]
+    # Never reuse derived fields from the original within-season comparison.
+    raw = {k: rec.get(k) for k in ("nfl_position", "snap_share", "offense_snaps")}
+    comparison = annotate(raw, history, points)
+    result.update(cross_usual_points=comparison["usual_points"], cross_usual_share=comparison["usual_share"])
+    if comparison.get("snap_drop") is None or points is None or rec["snap_share"] > 1:
+        return result
+    result.update(cross_eligible=1, cross_snap_drop=comparison["snap_drop"],
+                  cross_shortfall=comparison.get("shortfall"))
+    for field in ("target_share", "carries", "targets"):
+        values = [r.get(field) for _, r, _ in prior]
+        if rec.get(field) is not None and None not in values:
+            result[f"cross_{field}_delta"] = round(rec[field] - median(values), 5)
+    return result
+
+
+def cross_season_metrics(seasons, existing=None):
+    """Opt-in comparison for a single league, keyed by year then (player, week).
+
+    Carry only the immediately prior fantasy regular season. Require unchanged
+    NFL team and position. Point comparisons also require identical nonempty league scoring.
+    No weekly injury or practice note can establish a confirmed in-game exit.
+    """
+    result = {}
+    expected_year = rules = None
+    carry = {}
+    for s in sorted(seasons, key=lambda s: int(s["year"])):
+        year = int(s["year"])
+        if year in result:
+            raise ValueError("Expected one snapshot per year in a single league")
+        same_scoring = bool(rules and rules == s.get("scoring"))
+        if year != expected_year:
+            carry = {}
+        expected_year, rules = year + 1, s.get("scoring")
+        last = (s.get("settings") or {}).get("last_scored_leg")
+        games = [g for g in s["games"] if not g.get("playoff") and (last is None or g["week"] <= last)]
+        data = metrics({**s, "games": games}) if existing is None else existing[year]
+        scores = {}
+        for g in games:
+            for p in g["starters"] + g["bench"]:
+                key = p["player"], g["week"]
+                # Conflicting team observations cannot provide a trustworthy player score.
+                if scores.setdefault(key, p["points"]) != p["points"]:
+                    scores[key] = None
+        rows = result[year] = {}
+        for key in sorted(scores, key=lambda pair: pair[1]):
+            pid, week = key
+            rec = data.get(key, {})
+            identity = rec.get("nfl_team"), rec.get("nfl_position")
+            if not identity[0] or identity[1] not in ("QB", "RB", "WR", "TE"):
+                carry.pop(pid, None)
+                continue
+            old_identity, prior = carry.get(pid, (None, []))
+            if identity != old_identity:
+                prior = []
+            comparison = rows[key] = _comparison(rec, scores[key], prior, year)
+            comparison["usage_eligible"] = comparison["cross_eligible"]
+            if comparison["cross_previous_season_games"] and not same_scoring:
+                comparison.update(cross_eligible=0, cross_shortfall=None, cross_usual_points=None)
+            share = rec.get("snap_share")
+            if (share is not None and 0 < share <= 1 and (rec.get("offense_snaps") or 0) > 0
+                    and scores[key] is not None):
+                prior = (prior + [(year, rec, scores[key])])[-4:]
+            carry[pid] = identity, prior
+        carry = {pid: (identity, [item for item in prior if item[0] == year])
+                 for pid, (identity, prior) in carry.items()}
+    return result

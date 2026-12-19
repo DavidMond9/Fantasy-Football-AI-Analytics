@@ -46,6 +46,10 @@ Run the transfer once from the owner's machine. Use a separate Supabase developm
 
 To revert before accepting new writes, clear DATABASE_URL and restart with the original SQLite files. After new shared writes, reconcile changes before reverting.
 
+## Analytics and usage tracking
+
+See [Phase 2 setup and results](docs/phase-2.md) for the 11 private analytics views, historical workload comparisons, draft diagnostics and optional daily model limit. Existing PostgreSQL installations should run `python -m app.usage --install` and `python -m app.normalize --apply` from apps/api before restarting. The shared development project has already been upgraded.
+
 ## Quality checks
 
 See the [Phase 1 coverage and benchmark report](docs/phase-1.md) for read-only audit commands. Open [the manual answer review](docs/answer-review.html) locally to score 105 prompts in the app. The HTML file makes no network requests. Custom questions sent through League IQ can incur model charges.
@@ -54,13 +58,13 @@ See the [Phase 1 coverage and benchmark report](docs/phase-1.md) for read-only a
 
 Keep secrets in apps/api/.env and restart the API after changes.
 
-- **OPENAI_API_KEY** enables custom questions. OPENAI_ANALYST_MODEL defaults to gpt-6.2-sol. Deep selects gpt-6.3-astra and can cost more. Standard single-season shortcuts run locally. AI requests send the question, up to three previous exchanges, coverage and selected query results to OpenAI. These can include team names, player names and scores. Each question can make up to five Responses API calls. The app stores evidence with the answer.
+- **OPENAI_API_KEY** enables custom questions. OPENAI_ANALYST_MODEL defaults to gpt-6.2-sol. Deep selects gpt-6.3-astra and can cost more. Standard single-season shortcuts run locally. AI requests send the question, up to three previous exchanges, coverage and selected query results to OpenAI. These can include team names, player names and scores. Each question can make up to six Responses API calls in standard mode or eight in deep mode. The app stores evidence with the answer.
 - **SQLITE_PATH** defaults to league.sqlite3 in the API directory. Leave DATABASE_URL blank for this mode. For PostgreSQL, follow the migration steps below. The app uses the private league_iq schema and its own accounts. The earlier 0001 public Supabase Auth prototype is unused. Never expose the private schema through PostgREST.
 - **SECURE_COOKIES** should be 1 behind HTTPS. Sessions expire after seven days. Before opening registration publicly, configure HTTPS, rate limits, AI spending controls, backups, account recovery and a worker queue for long imports. Local mode binds to loopback.
 
 ## Supported calculations
 
-Custom questions can use up to four read-only SQLite queries against a disposable copy of selected league data. The copy contains teams, games, all_play, lineups, picks, moves, pick_moves, rules and playoffs. It excludes account data and messages. Rankings show a compact table. Expand How it’s calculated to see the method. The API keeps SQL out of chat responses. No AI answer is guaranteed accurate. The latest scored week is based on the imported snapshot. Positions come from the Sleeper player directory and may differ from historical eligibility. Run python -m app.enrich LEAGUE_ID from apps/api to add position, slot and bid metadata to older imports without replacing their scores. Regular season is the default for scores. Excluding a draft round removes those players wherever they started, without substitutions. Keeper points use Sleeper flags. The importer does not infer missing keeper costs or custom eligibility rules. Ambiguous drafts and missing starter scores can block a calculation. Weeks in progress can change. Transactions cover completed moves returned for the queried NFL weeks. Player scores are fantasy lineup logs, not raw NFL play-by-play.
+Custom questions can use up to five read-only SQLite queries in standard mode or seven in deep mode against a disposable copy of selected league data. The copy contains teams, games, all_play, lineups, picks, moves, pick_moves, rules and playoffs. It excludes account data and messages. Rankings show a compact table. Expand How it’s calculated to see the method. The API keeps SQL out of chat responses. No AI answer is guaranteed accurate. The latest scored week is based on the imported snapshot. Positions come from the Sleeper player directory and may differ from historical eligibility. Run python -m app.enrich LEAGUE_ID from apps/api to add position, slot and bid metadata to older imports without replacing their scores. Regular season is the default for scores. Excluding a draft round removes those players wherever they started, without substitutions. Keeper points use Sleeper flags. The importer does not infer missing keeper costs or custom eligibility rules. Ambiguous drafts and missing starter scores can block a calculation. Weeks in progress can change. Transactions cover completed moves returned for the queried NFL weeks. Player scores are fantasy lineup logs, not raw NFL play-by-play.
 
 ## NFL availability and playing time
 
