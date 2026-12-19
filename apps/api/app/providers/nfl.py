@@ -4,12 +4,10 @@ import gzip
 import io
 import json
 import logging
-import os
 import sqlite3
 import time
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
-from pathlib import Path
+from .storage import storage, available
 
 import httpx
 
@@ -21,10 +19,6 @@ FILES = ("weekly_rosters/roster_weekly", "snap_counts/snap_counts",
 STATS = ("attempts", "passing_yards", "passing_tds", "passing_interceptions",
          "carries", "rushing_yards", "rushing_tds", "targets", "receptions",
          "receiving_yards", "receiving_tds", "target_share")
-
-
-def cache():
-    return Path(os.getenv("NFL_CACHE") or "nfl.sqlite3")
 
 
 def fetch(path, year):
@@ -99,21 +93,21 @@ def combine(rosters, snaps, injuries, logs, plays=None):
 
 
 def sync(year, force=False):
-    with closing(sqlite3.connect(cache(), timeout=15)) as db:
-        db.execute("""create table if not exists nfl_week(
-            season integer, player text, week integer, payload text, primary key(season,player,week))""")
-        db.execute("create table if not exists refreshed(season integer primary key, updated integer)")
+    with storage(write=True) as db:
         stamp = db.execute("select updated from refreshed where season=?", (year,)).fetchone()
         if not force and stamp and time.time()-stamp[0] < 21600:
             return
-        with ThreadPoolExecutor(max_workers=4) as pool:
-            data = list(pool.map(lambda path: fetch(path, year), FILES))
-        try:
-            plays = fetch("pbp/play_by_play", year)
-        except (httpx.HTTPError, OSError):
-            logging.warning("No play-by-play feed for %s", year)
-            plays = None
-        records = combine(*(rows(blob, year) for blob in data), plays=plays)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        data = list(pool.map(lambda path: fetch(path, year), FILES))
+    try:
+        plays = fetch("pbp/play_by_play", year)
+    except (httpx.HTTPError, OSError):
+        logging.warning("No play-by-play feed for %s", year)
+        plays = None
+    records = combine(*(rows(blob, year) for blob in data), plays=plays)
+    with storage(write=True) as db:
+        if db.postgres:
+            db.execute('select pg_advisory_xact_lock(7281, ?)', (year,))
         if not plays:
             for pid, week, prior in db.execute("select player,week,payload from nfl_week where season=?", (year,)):
                 if (pid, week) in records:
@@ -121,12 +115,11 @@ def sync(year, force=False):
         if not records or not all(any(field in r for r in records.values())
                                   for field in ("game_log", "offense_snaps", "report_status")):
             raise ValueError(f"Incomplete NFL sources for {year}")
-        with db:
-            db.execute("delete from nfl_week where season=?", (year,))
-            db.executemany("insert into nfl_week values(?,?,?,?)",
-                           ((year, pid, week, json.dumps(row)) for (pid, week), row in records.items()))
-            db.execute("insert or replace into refreshed values(?,?)", (year, int(time.time())))
-        return len(records)
+        db.execute("delete from nfl_week where season=?", (year,))
+        db.bulk("nfl_week",
+                       ((year, pid, week, json.dumps(row)) for (pid, week), row in records.items()))
+        db.execute("insert into refreshed values(?,?) on conflict(season) do update set updated=excluded.updated", (year, int(time.time())))
+    return len(records)
 
 
 def refresh(years):
@@ -138,9 +131,9 @@ def refresh(years):
 
 
 def lookup(year, players):
-    if not players or not cache().exists():
+    if not players or not available():
         return {}
-    with closing(sqlite3.connect(cache().resolve().as_uri()+"?mode=ro", uri=True)) as db:
+    with storage() as db:
         ids = list(players)
         out = {}
         for start in range(0, len(ids), 500):

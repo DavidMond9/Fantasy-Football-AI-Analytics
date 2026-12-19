@@ -6,11 +6,11 @@ import logging
 import sqlite3
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
+from .storage import storage, available
 
 import httpx
 
-from .nfl import BASE, cache, lookup
+from .nfl import BASE, lookup
 
 
 def refresh_scores(s):
@@ -61,18 +61,16 @@ def collect(s):
                         continue
                     raw,reason = {}, "Bye"
                 entries.append((y,w,pid,json.dumps(raw),reason))
-    with closing(sqlite3.connect(cache(),timeout=15)) as db, db:
-        db.execute("""create table if not exists draft_stats(season int,week int,player text,
-                   stats text,source text,primary key(season,week,player))""")
-        db.executemany("insert or replace into draft_stats values(?,?,?,?,?)",entries)
+    with storage(write=True) as db:
+        db.bulk("draft_stats", entries)
     return len(entries)
 
 
 def supplements(s):
-    if not cache().exists() or str(s["id"])==str(s["year"]):
+    if not available() or str(s["id"])==str(s["year"]):
         return {}
-    with closing(sqlite3.connect(cache().resolve().as_uri()+"?mode=ro",uri=True)) as db:
-        if not db.execute("select 1 from sqlite_master where name='draft_stats'").fetchone():
+    with storage() as db:
+        if not db.postgres and not db.execute("select 1 from sqlite_master where name='draft_stats'").fetchone():
             return {}
         records = db.execute("select week,player,stats,source from draft_stats where season=?", (s["year"],))
         rules = s.get("scoring") or {}
@@ -84,4 +82,3 @@ def supplements(s):
             value = sum((row.get(k) or 0)*v for k,v in rules.items() if v)
             result[w,pid] = (round(value,2),source)
         return result
-

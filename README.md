@@ -30,15 +30,28 @@ Open http://127.0.0.1:3000. The Next.js proxy forwards /api to http://127.0.0.1:
 
 1. Import the latest league ID or find a league by Sleeper username and season. The importer follows previous_league_id and saves a snapshot of each linked season. It cannot recover seasons from unlinked leagues.
 2. Switch seasons to view records. Refresh data manually after games, stat corrections or transactions. Reimporting the same ID replaces the owner's snapshots in one transaction and retains chats. Older answers reflect the data when asked.
-3. Create one invitation per member. Codes expire after 24 hours and are single-use. Members sign in and choose **Add or join**. A public league ID gives access to Sleeper data only. Separate imports by other accounts create separate workspaces. Invitations require access to the same running deployment.
+3. Create one invitation per member. Codes expire after 24 hours and are single-use. Members sign in and choose **Add or join**. A public league ID gives access to Sleeper data only. Separate imports by other accounts create separate workspaces. Both members must use APIs connected to the same database.
 4. Pick a built-in question or enable custom wording. All-seasons rankings group by Sleeper owner ID and display the most recent team name. A team without an owner is treated separately each year. Each member has one private chat per league showing their last 100 questions. Ask for a year, a range, nonconsecutive seasons or all-time results. Follow-ups can reuse the preceding time frame. New undated questions and standard shortcuts default to the latest import. The records season picker does not change chat history.
+
+## Share an existing workspace through Supabase
+
+Run the transfer once from the owner's machine. Use a separate Supabase development project for shared testing. The app keeps its existing accounts and password hashes. No Supabase Auth setup is needed.
+
+1. Stop the API and any import jobs. Back up both SQLite files. From apps/api with the virtual environment activated, run `python -m app.migrate` to validate the local workspace and NFL cache. It reads SQLITE_PATH and NFL_CACHE from .env. Both files are required.
+2. In the [Supabase dashboard](https://supabase.com/dashboard), choose the project, then Connect and the [Session pooler](https://supabase.com/docs/guides/database/connecting-to-postgres) URI on port 5432. Replace the password placeholder with the URL-encoded database password. Save the URI as SUPABASE_MIGRATION_URL in apps/api/.env. Leave DATABASE_URL empty during the transfer. Keep both variables server-side.
+3. Run `python -m app.migrate --rehearse`. This creates the private schema from 0002 and 0003, copies the rows, compares their hashes with SQLite and rolls back. Check counts before running `python -m app.migrate --apply` to commit. A differing nonempty destination table aborts the transaction. This is a one-time copy. Later edits do not sync back to SQLite.
+4. Set DATABASE_URL to the runtime PostgreSQL URI, remove SUPABASE_MIGRATION_URL and restart the API. Use a dedicated login with USAGE on league_iq, SELECT/INSERT/UPDATE/DELETE on its app tables and TEMPORARY on the database. Keep migration credentials private. In Supabase, select the league_iq schema to inspect team_records and weekly_scores. Keep this schema out of the exposed API schemas.
+5. Sign in again and check the four seasons for this league. Sessions and unused invites are excluded. Generate a new **Invite member** code. The collaborator registers on the shared API and uses **Add or join** with the code. A separate Sleeper import creates another workspace. An account created in their own SQLite database stays local.
+6. For a collaborator running just the web app, set API_URL in apps/web/.env.local to the shared HTTPS API and restart Next.js. For backend development use separate credentials for a development database. Anyone with direct database read access can read private messages. An app invite alone only allows access to that member's own chats.
+
+To revert before accepting new writes, clear DATABASE_URL and restart with the original SQLite files. After new shared writes, reconcile changes before reverting.
 
 ## Configuration
 
 Keep secrets in apps/api/.env and restart the API after changes.
 
 - **OPENAI_API_KEY** enables custom questions. OPENAI_ANALYST_MODEL defaults to gpt-6.2-sol. Deep selects gpt-6.3-astra and can cost more. Standard single-season shortcuts run locally. AI requests send the question, up to three previous exchanges, coverage and selected query results to OpenAI. These can include team names, player names and scores. Each question can make up to five Responses API calls. The app stores evidence with the answer.
-- **SQLITE_PATH** defaults to league.sqlite3 in the API directory. Leave DATABASE_URL blank for this mode. For PostgreSQL, apply supabase/migrations/0002_workspace.sql once using a dedicated server role and set DATABASE_URL to the backend connection string. The app uses the private league_iq schema and its own accounts. The earlier 0001 public Supabase Auth prototype is unused. Never expose the private schema through PostgREST.
+- **SQLITE_PATH** defaults to league.sqlite3 in the API directory. Leave DATABASE_URL blank for this mode. For PostgreSQL, follow the migration steps below. The app uses the private league_iq schema and its own accounts. The earlier 0001 public Supabase Auth prototype is unused. Never expose the private schema through PostgREST.
 - **SECURE_COOKIES** should be 1 behind HTTPS. Sessions expire after seven days. Before opening registration publicly, configure HTTPS, rate limits, AI spending controls, backups, account recovery and a worker queue for long imports. Local mode binds to loopback.
 
 ## Supported calculations
@@ -47,7 +60,7 @@ Custom questions can use up to four read-only SQLite queries against a disposabl
 
 ## NFL availability and playing time
 
-League imports queue a background refresh of a shared public NFL SQLite cache (default nfl.sqlite3, configurable with NFL_CACHE). The API host needs persistent writable storage for this cache even when using Postgres. Within six hours the last successful import is reused. A failed download leaves previous data in place. To rebuild, run `python -m app.providers.nfl 2023 2024 2025 2026` in apps/api. Public [nflverse data](https://github.com/nflverse/nflverse-data/releases) supplies weekly rosters, injury reports, snap counts and weekly player stats. Matching uses Sleeper, GSIS and PFR IDs. Missing IDs, byes and unreported snaps leave gaps. Only selected rostered player-weeks are available to chat.
+League imports queue a background refresh of public NFL data. PostgreSQL deployments share the league_iq cache tables. SQLite deployments use nfl.sqlite3, configurable with NFL_CACHE. Within six hours the last successful import is reused. A failed download leaves previous data in place. To rebuild, run `python -m app.providers.nfl 2023 2024 2025 2026` in apps/api. Public [nflverse data](https://github.com/nflverse/nflverse-data/releases) supplies weekly rosters, injury reports, snap counts and weekly player stats. Matching uses Sleeper, GSIS and PFR IDs. Missing IDs, byes and unreported snaps leave gaps. Only selected rostered player-weeks are available to chat.
 
 The starter snap report uses QB/RB/WR/TE offensive snap share compared with a rolling median of the last three to four positive-snap games with known league scoring that season. A sharp drop requires a baseline of at least 40%, a fall of at least 25 percentage points and a positive share at most half of baseline. The comparison uses same-week injury notes, including practice reports, excluding common rest and non-injury labels. Notes can predate kickoff. This screen misses some in-game injuries and zero-snap absences. It cannot establish causation. The what-if adds only positive shortfalls from typical scoring on flagged starts to both sides, without changing official results or schedule luck.
 
@@ -69,4 +82,4 @@ cd ../web
 npm run build
 ```
 
-Tests use temporary SQLite storage, mocked providers and fictional data. No live API key is required.
+Tests use temporary SQLite storage, mocked providers and fictional data. To include the migration and invitation test, set LEAGUE_IQ_TEST_DATABASE_URL to a local PostgreSQL URI with database creation privileges. The test creates and drops its own database. No live API key is required.

@@ -10,23 +10,28 @@ from fastapi import HTTPException
 def database():
     url = os.getenv("DATABASE_URL")
     if url:
-        import psycopg
-        from psycopg.rows import dict_row
-        db = psycopg.connect(url, row_factory=dict_row)
-        db.execute("set search_path to league_iq")
+        from .pg import connect
+        db = connect(url, mappings=True)
     else:
         db = sqlite3.connect(os.getenv("SQLITE_PATH", "league.sqlite3"), timeout=10)
         db.row_factory = sqlite3.Row
         db.execute("pragma foreign_keys=on")
     try:
         with db:
+            if url:
+                db.execute("set local search_path to league_iq")
             yield lambda sql, *params: db.execute(sql.replace("?", "%s") if url else sql, params)
     finally:
         db.close()
 
 
 def init():
-    if not os.getenv("DATABASE_URL"):
+    if os.getenv("DATABASE_URL"):
+        with database() as query:
+            for table in ("accounts","sessions","spaces","members","invites","seasons","messages",
+                          "nfl_week","draft_stats","refreshed"):
+                query(f"select 1 from {table} limit 0")
+    else:
         path = Path(__file__).resolve().parents[3] / "supabase/migrations/0002_workspace.sql"
         with database() as query:
             for statement in path.read_text().split(";"):
