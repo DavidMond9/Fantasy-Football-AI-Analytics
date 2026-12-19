@@ -46,6 +46,10 @@ Run the transfer once from the owner's machine. Use a separate Supabase developm
 
 To revert before accepting new writes, clear DATABASE_URL and restart with the original SQLite files. After new shared writes, reconcile changes before reverting.
 
+## Quality checks
+
+See the [Phase 1 coverage and benchmark report](docs/phase-1.md) for read-only audit commands. Open [the manual answer review](docs/answer-review.html) locally to score 105 prompts in the app. The HTML file makes no network requests. Custom questions sent through League IQ can incur model charges.
+
 ## Configuration
 
 Keep secrets in apps/api/.env and restart the API after changes.

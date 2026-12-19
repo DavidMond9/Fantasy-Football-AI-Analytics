@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>League IQ · Answer review</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:4vw;max-width:1040px;background:#0c1316;color:#edf4f5;font:16px/1.5 system-ui}header,nav,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between}strong,small{color:#94e7bd;font-weight:700;letter-spacing:.06em}h1{font-size:clamp(26px,4vw,40px);margin:.6em 0 .25em}p{color:#b4c4cc}section{margin:20px 0;padding:clamp(18px,4vw,36px);background:#152126;border:1px solid #32434a;border-radius:16px}
+button,select,textarea{border-radius:8px;font:inherit;padding:9px 14px;border:1px solid #42575e;background:#18292e;color:inherit;max-width:100%}button,select{cursor:pointer}button:hover{border-color:#9de4bc}#copy{background:#9de4bc;color:#112c26;font-weight:700}#question{font-size:1.38rem;font-weight:600;color:white;margin-top:10px;white-space:pre-wrap}textarea{width:100%;display:block;margin-top:.6em}label{display:block;margin:12px 0}progress{accent-color:#94e7bd;width:100%}footer{justify-content:space-between}#notice{color:#ffd49b}
+</style>
+<header><strong>LEAGUE IQ &nbsp; / &nbsp; QA</strong><button id="download">Export scores ↓</button></header>
+<h1>Answer review</h1>
+<p>Copy one prompt into League IQ. Check the answer against Sleeper. Score only what you can verify. This file sends nothing. Running custom questions in the app may cost money.</p>
+<progress id="progress" aria-label="Reviewed"></progress><p id="stats"></p>
+<nav><select id="category" aria-label="Category"></select><select id="jump" aria-label="Question"></select><button id="open">Next unreviewed</button></nav>
+<section>
+<small id="group"></small>
+<p id="question"></p><button id="copy">Copy prompt</button>
+<p id="check"></p>
+<label>Verdict &nbsp;<select id="rating"><option>Unreviewed</option><option>Pass</option><option>Partial</option><option>Incorrect</option><option>Insufficient data</option><option>Error</option></select></label>
+<label>Notes<textarea id="note" rows="3" placeholder="Expected vs actual, missing evidence, chart readability, response time, model or mode"></textarea></label>
+</section>
+<footer><button id="prev">← Previous</button><span id="number"></span><button id="next">Next →</button></footer>
+<p id="notice">Scores stay in this browser when local storage is available. Export before switching devices. Notes are included in the export.</p>
+<script>
+const lines = `#Scoring|Check the leaderboard and sample at least one weekly total against Sleeper.
+Rank teams by wins.
+Rank teams by bench points.
+Who had the highest scoring week?
+Who had the lowest nonzero team score in 2024? Show the opponent and margin.
+Who had the highest median weekly score in 2026? Include weeks counted.
+Which 2026 team scored the most in losses? Show the individual losses.
+Rank 2024 teams by weeks over 150 points. Include teams with zero.
+Which 2026 team had the biggest score range? Show the high and low weeks.
+Which 2024 team got the most starter points from QBs? List players and starts.
+Show the 2026 top five weekly scores and each team's scoring leaders.
+#Across seasons|Check the exact years, manager identity across name changes, number of games and denominator.
+Rank managers by points against across 2024, 2025 and 2026. Show games and averages.
+Who scored the most in 2024 and 2026 combined? Exclude 2025.
+Compare regular season win rates for each manager in 2024 and 2026.
+Which manager's points per game improved most from 2024 to 2026?
+Which managers made the playoffs in every completed season since 2023?
+Rank 2023–2026 managers by wins in games decided by less than five points.
+Compare the top weekly score in each of the last three seasons.
+Which pair of managers had the closest cumulative head-to-head differential in 2024 and 2026?
+Who recorded the most 100-point weeks across all available seasons?
+Compare bench scoring per week for 2024, 2025 and 2026.
+Show the longest regular season winning streak entirely within any single season.
+Which manager led the league in weekly points most often in 2024 and 2026? Explain ties.
+Rank managers by average regular season finish since 2023. Flag missing years.
+Who had the largest drop in average starter RB production between 2024 and 2026?
+Compare the 2024 and 2026 league median weekly team scores. Exclude playoffs.
+#Trades|Check completed deals, teams, timing and player ownership. Reconcile received minus sent. Flag draft picks separately.
+Who gained the most net points from trades?
+Who made the most trades?
+Show all 2026 players received and sent by the net trade leader with their post-trade starts and points.
+Compare the two sides of the first 2024 player trade. Exclude the trade week.
+Which 2026 trade produced the largest gap in post-trade starter points?
+Who traded away the most subsequent starter points in 2024?
+How many unique players were traded twice or more in 2026? List their paths.
+Rank the five highest scoring acquired players in 2026 by points started for their new team.
+Which teams completed no trades in 2024? Include a count for every team.
+Which pair of managers traded most in 2024 and 2026 combined?
+Which trades involved future draft picks in 2026? Separate picks from players.
+Which 2024 trade acquisitions never started for their new team?
+Rank 2026 teams by net trade points per completed player trade.
+Which team's 2026 trade gain depended most on one acquired player? Show the share.
+Compare total player trades before and after week 7 of 2026. Count each deal once.
+#Draft and keepers|Check draft round, keeper flag, player identity and whether totals count starts only.
+Who scored the most without first-round picks?
+Which team got the most points from keepers?
+List each 2026 keeper's starts and starter points by team.
+Which 2024 draft round produced the most starter points per pick?
+Rank the 2026 first-round picks by points started for the drafting team.
+Which 2024 team received the most starter points from picks in round 10 or later?
+Which manager had the greatest keeper scoring share in 2026?
+Compare 2024 and 2026 total starter points from picks in rounds 2–4.
+Which players were kept in both 2024 and 2026? Show the teams each year.
+How many 2026 selections never started for the drafting team? Break down by round.
+#Schedule and luck|Pair both sides of every matchup. Check tie rules and separate actual wins from expected wins.
+Who was the unluckiest and why?
+Show 2026 all-play expected wins versus actual wins by team.
+Who lost most often with a top-three weekly score in 2024?
+Who won most often with a bottom-three weekly score in 2026?
+Rank 2024 teams by record in games decided by three points or fewer.
+Which team faced the weekly high scorer most often in 2026?
+Compare 2024 points against with league average by team and rank the gaps.
+Which team had the worst 2026 record despite scoring above the weekly median?
+Who had the most losses by less than one point in 2024 and 2026 combined?
+Which 2026 team had the greatest average margin in wins? Show each margin.
+#Injuries|Check snap baselines, eligible starters and missing data. Weekly reports alone cannot confirm a mid-game injury.
+Which starters had snap drops and injury reports?
+What fraction of 2026 starting RB appearances have reported snap shares?
+Which 2024 WR starters had the biggest snap decreases from their prior four games?
+Show the 2026 snap drops without linked injury reports. Avoid assigning causes.
+Which 2026 team had the largest estimated starter shortfall on report-linked snap drops?
+Compare 2024 and 2026 injury report coverage among offensive starters.
+Show 2026 starting QBs with at least a 25 percentage point snap drop from their previous game.
+Which 2024 starters exceeded their prior median points despite a major snap drop?
+Which 2026 players had multiple low-snap starts with injury reports? List weeks.
+Can you confirm exactly when each injured starter exited in 2026? State what the data supports.
+#Simulations|Check the rules, missing scores, roster eligibility, both opponents and before/after results. Reject unsupported certainty.
+If every 2026 team removed its first-round picks without substitutions, how would standings change?
+Recalculate 2024 matchups after removing both teams' keeper points with no replacements.
+Replay the 2026 regular season using injury estimates based on prior median scoring for starters with snap drops and linked reports.
+What would the 2026 wins leader have scored with only drafted players and keepers and no transactions? Explain lineup selection.
+Simulate 2024 using a weekly league median game alongside the normal schedule.
+What if every team played every other team each week in 2026? Show records.
+What if the highest scoring starter on each side were removed in each 2024 matchup?
+Which 2026 teams would gain wins if every game within two points became a tie?
+Replay 2026 with optimal eligible starting lineups. Show differences and missing position data.
+How many 2024 results would flip if every starting defense scored zero?
+Remove all kicker points in 2026 and show changed winners or explain if no kicker slot exists.
+Replay 2024 without players drafted in the first two rounds. Leave their slots empty.
+How many 2026 matchups would change if each team's lowest-scoring starter earned zero?
+If 2026 scores were rounded to the nearest whole number before comparison, which outcomes change?
+Replay the 2024 regular season with each team scoring its own season median every week.
+#Multi-step|Check every requested component, recompute the displayed math and require a player or week breakdown.
+For the three 2026 teams with most points against, show their worst matchup and opponent's top starters.
+Find the 2024 highest-scoring loss and compare its all-play record to the actual result.
+For the 2026 keeper scoring leader, remove keeper points and show each changed matchup.
+Which 2026 manager with a winning record scored the fewest points? Show wins below the median.
+Compare the top two 2024 teams by points and show the three weeks that created their gap.
+For the 2026 net trade leader, remove their best acquisition and recompute their net value and rank.
+Find the biggest 2024 upset by season scoring average. Break down both starting lineups.
+Which team's largest 2026 loss had the most bench points? Check if a legal swap could close the gap.
+Rank 2024 and 2026 managers by combined wins then break ties by total points. Show each year's contribution.
+For the 2026 points leader, compare starter QB, RB, WR and TE contributions to league averages per team.
+#Follow-ups|Run each pair consecutively in one chat. Check that the metric, filters and subject persist unless explicitly changed.
+Rank 2024 teams by regular season points against. Show totals.
+Now use 2026 and show how the leader changed.
+Which 2026 team scored the most points from keepers?
+List the players contributing to that total, with their starts.
+Who was the unluckiest manager in 2024 by expected wins?
+Show their three most costly losses that season.
+Rank 2024 and 2026 combined by starter points excluding first-round picks.
+Now exclude second-round picks too, keeping those years.
+Which 2026 team received the most post-trade starter points?
+How many of those points came from its top acquisition?`.split('\n')
+let group, check, index=0, scores={}
+const cases=[], key='league-iq-review-v1', el=id=>document.getElementById(id)
+for(const line of lines){
+  if(line.startsWith('#')){
+    ;[group,check]=line.slice(1).split('|')
+    el('category').add(new Option(group,cases.length))
+  }else cases.push({id:cases.length+1,group,check,prompt:line})
+}
+function warn(){el('notice').textContent='Local storage unavailable. Export scores before closing.'}
+try{scores=JSON.parse(localStorage.getItem(key))||{}}catch{warn()}
+function done(c){return scores[c.id] && scores[c.id].rating!=='Unreviewed'}
+function stats(){
+  const count=cases.filter(done).length, passed=cases.filter(c=>scores[c.id]?.rating==='Pass').length
+  el('progress').max=cases.length
+  el('progress').value=count
+  el('stats').textContent=count+' of '+cases.length+' reviewed · '+passed+' passed · '+(count-passed)+' need review'
+}
+const reference={
+  "1": "The 2026 leader has 13 wins.",
+  "3": "The 2026 maximum is 201.08.",
+  "4": "The 2024 minimum is 68.32.",
+  "7": "The team counts must add up to 17.",
+  "10": "The first row must have 201.08 points.",
+  "12": "Across all teams the total should be 35,891.06 if all managers are included.",
+  "17": "2024 high 197.76, 2025 high 204.06, 2026 high 201.08.",
+  "96": "All teams combined should have 17,265.40 points against.",
+  "97": "All teams combined should have 18,625.66 points against."
+}
+function show(i){
+  index=(i+cases.length)%cases.length
+  const c=cases[index], s=scores[c.id]||{}
+  el('category').value=cases.findIndex(x=>x.group===c.group)
+  el('jump').replaceChildren()
+  cases.forEach((x,j)=>{if(x.group===c.group)el('jump').add(new Option('#'+x.id+' '+x.prompt.slice(0,32)+'…',j))})
+  el('jump').value=index
+  el('group').textContent=c.group.toUpperCase()
+  el('question').textContent=c.prompt
+  el('check').textContent=c.check+(reference[c.id]?' • December 2026 snapshot, regular season only. '+reference[c.id]:'')
+  el('number').textContent=c.id+' / '+cases.length
+  el('rating').value=s.rating||'Unreviewed'
+  el('note').value=s.note||''
+  el('copy').textContent='Copy prompt'
+  stats()
+}
+el('rating').onchange=el('note').oninput=()=>{
+  scores[cases[index].id]={rating:el('rating').value,note:el('note').value}
+  try{localStorage.setItem(key,JSON.stringify(scores))}catch{warn()}
+  stats()
+}
+el('jump').onchange=el('category').onchange=e=>show(Number(e.target.value))
+el('next').onclick=()=>show(index+1)
+el('prev').onclick=()=>show(index-1)
+el('open').onclick=()=>{
+  for(let i=1;i<=cases.length;i++)if(!done(cases[(index+i)%cases.length]))return show(index+i)
+}
+el('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(cases[index].prompt);el('copy').textContent='Copied'}
+  catch{const r=document.createRange();r.selectNodeContents(el('question'));getSelection().removeAllRanges();getSelection().addRange(r);el('copy').textContent='Selected · press Ctrl+C'}
+}
+el('download').onclick=()=>{
+  const data=cases.map(c=>({...c,rating:'Unreviewed',...scores[c.id]}))
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
+  a.download='league-iq-review.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+show(0)
+</script>
+</html>
