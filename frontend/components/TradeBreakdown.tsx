@@ -1,6 +1,8 @@
 import { ChevronRight, CircleCheck } from "lucide-react";
 import type { TradeDetail, TradePlayer } from "../lib/api";
 
+import s from "./Answer.module.css";
+
 function pts(n: number) {
   return n.toLocaleString("en-US", {
     minimumFractionDigits: 2,
@@ -18,8 +20,8 @@ function Side({
   incoming: boolean;
 }) {
   return (
-    <section className={incoming ? "side received" : "side sent"}>
-      <div className="sideTitle">
+    <section className={s.side} data-incoming={incoming}>
+      <div className={s.sideTitle}>
         <strong>{incoming ? "Received" : "Sent away"}</strong>
         <b>{pts(total)}</b>
       </div>
@@ -27,25 +29,25 @@ function Side({
       {players.map((player, i) => (
         <details key={i}>
           <summary>
-            <ChevronRight size={14} />
+            <ChevronRight size={14} aria-hidden />
             <span>
               {player.player}
-              <span className="stint">
-                Wk {player.week} · {player.starts.length}{" "}
+              <span className={s.stint}>
+                {player.year} · Wk {player.week} · {player.starts.length}{" "}
                 {player.starts.length === 1 ? "start" : "starts"}
               </span>
             </span>
             <b>{pts(player.points)}</b>
           </summary>
-          <div className="startList">
+          <div className={s.startList}>
             <span>
-              {player.year} · {incoming ? "From" : "To"} {player.partner}
+              {incoming ? "From" : "To"} {player.partner}
             </span>
             {player.starts.length === 0 && <span>No qualifying starts</span>}
-            {player.starts.map((s) => (
-              <div key={s.week}>
-                Week {s.week}
-                <b>{pts(s.points)}</b>
+            {player.starts.map((start) => (
+              <div key={start.week}>
+                Week {start.week}
+                <b>{pts(start.points)}</b>
               </div>
             ))}
           </div>
@@ -70,18 +72,18 @@ export function TradeBreakdown({ trade }: { trade: TradeDetail }) {
     Math.round(trade.incoming * 100) - Math.round(trade.outgoing * 100) ===
       Math.round(trade.net * 100);
   return (
-    <div className="trade">
-      <div className="tradeTotal">
+    <div className={s.trade}>
+      <div className={s.tradeTotal}>
         <strong>{trade.team}</strong>
         <span>
           {pts(trade.incoming)} − {pts(trade.outgoing)} ={" "}
-          <b>
+          <b className={trade.net < 0 ? s.loss : s.gain}>
             {trade.net > 0 ? "+" : ""}
             {pts(trade.net)} pts
           </b>
         </span>
       </div>
-      <div className="tradeHint">
+      <div className={s.tradeHint} data-ok={matches}>
         {matches ? (
           <>
             <CircleCheck size={14} /> Totals match weekly starts
@@ -90,11 +92,11 @@ export function TradeBreakdown({ trade }: { trade: TradeDetail }) {
           "Check totals · weekly scores differ"
         )}
       </div>
-      <div className="tradeSides">
+      <div className={s.tradeSides}>
         <Side players={trade.received} total={trade.incoming} incoming />
         <Side players={trade.sent} total={trade.outgoing} incoming={false} />
       </div>
-      <div className="note">
+      <div className={s.note}>
         Select a player for weekly points and trade partner. Trade weeks and
         playoffs excluded.
       </div>

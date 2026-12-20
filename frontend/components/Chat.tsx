@@ -1,9 +1,9 @@
+import Image from "next/image";
 import { useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowUp,
   ArrowDown,
-  Lightbulb,
-  ChartNoAxesCombined,
+  Lightbulb, History, Dices, Trophy, ArrowLeftRight, ShieldCheck, X, LoaderCircle,
   Info,
   ArrowUpRight,
 } from "lucide-react";
@@ -28,6 +28,7 @@ export function Chat({
     [error, fail] = useState("");
   const [deep, setDeep] = useState(false),
     [ideas, toggle] = useState(false),
+    [history, browse] = useState(false),
     [jump, offer] = useState(false);
   const list = useRef<HTMLDivElement>(null),
     input = useRef<HTMLTextAreaElement>(null);
@@ -41,6 +42,12 @@ export function Chat({
       "Whose starters got the most red-zone targets?",
       "Who lost with a top-three weekly score?",
     );
+  const cards = [
+    { label: "Schedule luck", icon: Dices, question: prompts[0] },
+    { label: "Draft value", icon: Trophy, question: "Who scored the most without first-round picks?" },
+    { label: "Trade impact", icon: ArrowLeftRight, question: "Who gained the most net points from trades?" },
+    { label: "Keepers", icon: ShieldCheck, question: "Which team got the most points from keepers?" },
+  ];
   function bottom() {
     const el = list.current;
     if (el) el.scrollTop = el.scrollHeight;
@@ -68,6 +75,7 @@ export function Chat({
     const question = raw.trim();
     if (!question || busy) return;
     toggle(false);
+    browse(false);
     wait(question);
     lock(true);
     fail("");
@@ -89,7 +97,7 @@ export function Chat({
     }
   }
   return (
-    <section className="conversation">
+    <section className="conversation" onKeyDown={e=>{if(e.key==="Escape"){browse(false);toggle(false)}}}>
       <div
         ref={list}
         className="feed"
@@ -97,35 +105,35 @@ export function Chat({
         aria-label="League conversation"
         onScroll={(e) => {
           const el = e.currentTarget;
-          const latest = el.querySelector(".turn:last-child");
-          offer(
-            !!latest &&
-              latest.getBoundingClientRect().top >
-                el.getBoundingClientRect().bottom,
-          );
+          offer(el.scrollHeight - el.scrollTop - el.clientHeight > 220);
         }}
       >
         <div className="thread">
           {!items.length && !busy && (
             <div className="welcomeChat">
-              <ChartNoAxesCombined size={38} />
-              <h1>Ask your league a question</h1>
-              <p>
-                {detail.years.slice().reverse().join(", ")} ·{" "}
-                {detail.data.teams.length} teams · {detail.data.name}
-              </p>
-              <div>
-                {prompts.slice(0, 4).map((q) => (
-                  <button key={q} onClick={() => send(q)}>
-                    {q}
-                    <ArrowUpRight size={17} />
+              <div className="hero">
+                <Image src="/stadium.webp" fill unoptimized preload alt=""/>
+                <div className="heroText">
+                  <div className="eyebrow">League chat</div>
+                  <h1>Ask about<br/>your league.</h1>
+                  <p>{detail.years.length > 1 ? "Compare seasons from " + Math.min(...detail.years) + " to " + Math.max(...detail.years) + "." : "Explore the " + detail.years[0] + " season."}</p>
+                </div>
+              </div>
+              <div className="promptTitle"><h2>Start with a question</h2>
+                <button onClick={()=>toggle(!ideas)}>More ideas <ArrowUpRight size={15}/></button>
+              </div>
+              <div className="starterGrid">
+                {cards.map(({label,icon:Icon,question})=>(
+                  <button key={label} onClick={()=>send(question)}>
+                    <span><Icon size={17}/>{label}<ArrowUpRight size={16}/></span>
+                    {question}
                   </button>
                 ))}
               </div>
             </div>
           )}
           {items.map((m, i) => (
-            <div className="turn" key={i}>
+            <div className="turn" key={i} tabIndex={-1}>
               <div className="bubble">{m.question}</div>
               <Answer m={m} />
             </div>
@@ -134,7 +142,7 @@ export function Chat({
             <div className="turn">
               <div className="bubble">{pending}</div>
               <div className="bot" role="status">
-                <ChartNoAxesCombined size={16} />
+                <LoaderCircle className="spin" size={17} />
                 Checking league stats…
               </div>
             </div>
@@ -148,8 +156,22 @@ export function Chat({
           </button>
         )}
         {error && <p role="alert">{error}</p>}
+        {history && (
+          <div className="ideas" aria-label="Previous questions">
+            <div className="optionsTitle">Previous questions<button className="icon" aria-label="Close history" onClick={()=>browse(false)}><X size={17}/></button></div>
+            {[...items].reverse().map((item,index)=>(
+              <button key={index} onClick={()=>{
+                browse(false);
+                const turn=list.current?.querySelectorAll<HTMLElement>(".turn")[items.length-1-index];
+                turn?.focus({preventScroll:true});
+                turn?.scrollIntoView({block:"start"});
+              }}><span>{item.question}</span><ArrowUpRight size={15}/></button>
+            ))}
+          </div>
+        )}
         {ideas && (
           <div className="ideas">
+            <div className="optionsTitle">Question ideas<button className="icon" aria-label="Close ideas" onClick={()=>toggle(false)}><X size={17}/></button></div>
             {prompts.map((q) => (
               <button key={q} onClick={() => send(q)}>
                 {q}
@@ -170,13 +192,13 @@ export function Chat({
             rows={1}
             value={text}
             maxLength={600}
-            readOnly={busy || !session.ai}
+            readOnly={busy}
             onChange={(e) => set(e.target.value)}
             aria-label="Question"
             placeholder={
               session.ai
                 ? "Ask about any season or compare years…"
-                : "Pick a question from Ideas"
+                : "Ask a ranking question or pick an idea…"
             }
             onKeyDown={(e) => {
               if (
@@ -196,10 +218,13 @@ export function Chat({
               className="plain"
               aria-expanded={ideas}
               disabled={busy}
-              onClick={() => toggle(!ideas)}
+              onClick={() => {browse(false);toggle(!ideas)}}
             >
               <Lightbulb size={16} /> Ideas
             </button>
+            {!!items.length && <button className="plain" type="button" aria-label="Previous questions" aria-expanded={history} onClick={()=>{toggle(false);browse(!history)}}>
+              <History size={16}/><span>History</span>
+            </button>}
             {session.ai && (
               <select
                 aria-label="Analysis mode"
@@ -216,15 +241,13 @@ export function Chat({
                 <Info size={16} />
               </summary>
               <p>
-                AI questions send selected league results and up to three prior
-                exchanges to OpenAI. Standard shortcuts use the latest season.
-                Ask for other years by name.
+                {session.ai ? "AI questions send selected league results and up to three prior exchanges to OpenAI." : "Built-in questions and local rankings are available. Other AI questions require an API key."} Standard shortcuts use the latest season. Ask for other years by name.
               </p>
             </details>
             <button
               className="send"
               aria-label="Send question"
-              disabled={!session.ai || busy || !text.trim()}
+              disabled={busy || !text.trim()}
             >
               <ArrowUp size={21} />
             </button>

@@ -1,0 +1,162 @@
+.chart {
+  --stroke: #293445;
+  --muted: #a4b3c7;
+  position: relative;
+  min-width: 0;
+  margin: 14px 0;
+  padding: clamp(12px, 3vw, 20px);
+  color: #f1f5fb;
+  background: #141c29;
+  border: 1px solid var(--stroke);
+  border-radius: 16px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.chart figcaption {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -.015em;
+}
+
+.chart button {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  box-shadow: none;
+  min-width: 0;
+  min-height: 0;
+  cursor: pointer;
+}
+
+.chart button:focus-visible {
+  outline: 2px solid #66bdff;
+  outline-offset: 2px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 8px 0;
+}
+
+.legend button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border: 1px solid #3d4b60;
+  border-radius: 100px;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.legend button:disabled { opacity: 1; cursor: default; }
+.legend button[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; }
+.legend button[aria-pressed="false"] i { opacity: .25; }
+.legend i { width: 8px; height: 8px; border-radius: 50%; }
+
+.plot {
+  height: clamp(145px, 24vw, 220px);
+  position: relative;
+  margin: 26px 12px 28px 49px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.tick, .zero {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px dashed #334055;
+}
+
+.tick span {
+  position: absolute;
+  right: calc(100% + 10px);
+  transform: translateY(-50%);
+}
+
+.zero { border-top: 1px solid #78879c; }
+.plot svg { position: absolute; inset: 0; height: 100%; width: 100%; overflow: visible; }
+
+.plot .cursor {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  max-width: 44px;
+  transform: translateX(-50%);
+  border-radius: 4px;
+}
+
+.cursor span, .cursor i {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, 50%);
+}
+
+.cursor span { bottom: -16px; }
+.cursor i { width: 7px; height: 7px; border-radius: 50%; box-shadow: 0 0 0 1.5px #141c29; }
+.cursor[data-active="true"] { color: #fff; z-index: 1; }
+.cursor[data-active="true"] i { width: 11px; height: 11px; box-shadow: 0 0 0 2px #fff; }
+
+.cursor[data-active="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 0 50% 0 auto;
+  border-left: 1px dashed #93a5bb;
+}
+
+.axis { color: var(--muted); font-size: 12px; text-align: center; }
+.tip, .barTip {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid #3b4c66;
+  background: #0b1019;
+  color: #f1f5fb;
+  box-shadow: 0 6px 18px #0004;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.tip { top: 4px; max-width: 80%; }
+.tip div { display: flex; justify-content: space-between; gap: 14px; margin-top: 4px; }
+.barTip { bottom: 100%; left: 0; max-width: 100%; white-space: normal; }
+
+.bars { margin-top: 10px; }
+.bars .row {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 31% 1fr minmax(64px, max-content);
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  position: relative;
+  padding: 8px 4px;
+  border-radius: 6px;
+}
+
+.row[data-active="true"] { background: #202c3f; }
+.row > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tracks, .values { display: grid; grid-auto-rows: 18px; align-items: center; }
+.values { text-align: right; }
+.values b { font-weight: 600; }
+.track { height: 8px; position: relative; border-radius: 4px; background: #243043; }
+.track i { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.track em { position: absolute; top: -3px; bottom: -3px; width: 1px; background: #96a4b9; }
+.chart .more { margin-top: 8px; padding: 10px 0 0; border-top: 1px solid var(--stroke); color: #c0fa62; width: 100%; }
+
+@media (max-width: 520px) {
+  .chart { font-size: 12px; padding: 12px; }
+  .bars .row { grid-template-columns: 32% 1fr minmax(48px, max-content); gap: 6px; padding: 9px 0; }
+  .plot { margin-left: 42px; font-size: 10px; }
+  .cursor i { width: 5px; height: 5px; }
+  .cursor[data-active="true"] span { background: #141c29; padding-inline: 4px; }
+}

@@ -1,98 +1,81 @@
 import { useState } from "react";
-import { ArrowRight, ChartNoAxesCombined } from "lucide-react";
+import Image from "next/image";
+import { ArrowRight, Eye, EyeOff, UserRound, LockKeyhole, ArrowUpRight, Ticket, Zap } from "lucide-react";
 import { api } from "../lib/api";
 
 export function Brand() {
-  return (
-    <strong className="brand">
-      <ChartNoAxesCombined size={25} /> League IQ
-    </strong>
-  );
+  return <strong className="brand">
+    <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">
+      <rect width="40" height="40" rx="11" fill="var(--mint)" />
+      <g transform="rotate(32 20 20)" fill="#0b1019">
+        <path d="M20 3Q0 20 20 37Q40 20 20 3Z" />
+        <path stroke="var(--mint)" strokeWidth="2" d="M20 12v16m-4-12h8m-8 4h8m-8 4h8" />
+      </g>
+    </svg>
+    <span>League <em>IQ</em></span>
+  </strong>;
 }
 
 export function Access({ done }: { done: () => Promise<void> }) {
-  const [register, set] = useState(true),
-    [error, fail] = useState(""),
-    [busy, wait] = useState(false);
+  const [register, set] = useState(false);
+  const [show, reveal] = useState(false);
+  const [error, fail] = useState("");
+  const [busy, wait] = useState(false);
   return (
     <main className="entry">
-      <Brand />
-      <div className="welcome">
-        <section>
-          <small>FANTASY FOOTBALL / LEAGUE ANALYTICS</small>
-          <h1>
-            Your league,
-            <br />
-            by the numbers.
-          </h1>
-          <p>
-            Explore past seasons, compare draft picks and settle the debate with
-            actual weekly scores.
-          </p>
-          <div className="example">
-            <small>SAMPLE QUESTION</small>
-            <h3>Who scored the most without first-round picks?</h3>
-            {[81, 43, 66, 54, 88, 59, 72, 40, 60, 94, 64, 76].map((v, i) => (
-              <i key={i} style={{ height: v }} />
-            ))}
-          </div>
-        </section>
-        <form
-          className="card"
+      <section className="poster">
+        <Image src="/player.webp" fill unoptimized preload alt="" />
+        <Brand />
+        <div className="posterCopy">
+          <div className="eyebrow">Fantasy football analytics</div>
+          <h1>Know your league.<br/><em>Win the argument.</em></h1>
+          <p>Dig into every matchup, draft and trade with answers backed by your league’s history.</p>
+        </div>
+      </section>
+      <div className="authPanel">
+        <form className="authForm"
           onSubmit={async (e) => {
             e.preventDefault();
             wait(true);
             fail("");
             try {
-              await api(
-                "/auth/" + (register ? "register" : "login"),
-                Object.fromEntries(new FormData(e.currentTarget)),
-              );
+              await api("/auth/" + (register ? "register" : "login"),
+                Object.fromEntries(new FormData(e.currentTarget)));
               await done();
             } catch (e) {
               fail((e as Error).message);
             } finally {
               wait(false);
             }
-          }}
-        >
+          }}>
+          <div className="eyebrow">League IQ</div>
           <h2>{register ? "Create your account" : "Welcome back"}</h2>
-          <label>
-            Username
-            <input
-              name="username"
-              autoComplete="username"
-              required
-              pattern="[A-Za-z0-9_\-]{3,32}"
-              placeholder="3–32 letters, digits, _ or -"
-            />
-          </label>
-          <label>
-            Password
-            <input
-              name="password"
-              autoComplete={register ? "new-password" : "current-password"}
-              type="password"
-              minLength={10}
-              maxLength={128}
-              required
-              placeholder="At least 10 characters"
-            />
-          </label>
+          <p>{register ? "Join your league or start with a four-season demo." : "Sign in to explore your fantasy league."}</p>
+          <label htmlFor="username">Username</label>
+          <div className="inputBox"><UserRound size={18} />
+            <input id="username" name="username" autoComplete="username" required
+              pattern="[A-Za-z0-9_\-]{3,32}" title="Use 3–32 letters, digits, underscores or hyphens"
+              placeholder={register ? "Choose a username" : "Enter your username"} />
+          </div>
+          <label htmlFor="password">Password</label>
+          <div className="inputBox"><LockKeyhole size={18} />
+            <input id="password" name="password" autoComplete={register ? "new-password" : "current-password"}
+              type={show ? "text" : "password"} minLength={10} maxLength={128} required
+              placeholder={register ? "At least 10 characters" : "Enter your password"} />
+            <button type="button" className="icon" onClick={()=>reveal(!show)} aria-label={show ? "Hide password" : "Show password"}>
+              {show ? <EyeOff size={18}/> : <Eye size={18}/>}
+            </button>
+          </div>
           {error && <p role="alert">{error}</p>}
-          <button disabled={busy}>
-            {register ? "Create account" : "Sign in"} <ArrowRight size={17} />
+          <button className="primary" disabled={busy}>
+            {busy ? "Please wait…" : register ? "Create account" : "Sign in"} <ArrowRight size={18}/>
           </button>
-          <button
-            type="button"
-            className="plain"
-            onClick={() => {
-              set(!register);
-              fail("");
-            }}
-          >
-            {register ? "Already registered? Sign in" : "Create a new account"}
-          </button>
+          <div className="authSwitch">
+            {register ? "Already have an account?" : "New to League IQ?"}
+            <button type="button" disabled={busy} onClick={()=>{set(!register);fail("");reveal(false)}}>
+              {register ? "Sign in" : "Create account"}
+            </button>
+          </div>
         </form>
       </div>
     </main>
@@ -108,7 +91,7 @@ export function Connect({
   const [status, report] = useState("");
   return (
     <section className="connect">
-      <small>WORKSPACE SETUP</small>
+      <div className="eyebrow">Get started</div>
       <h1>Bring in your league</h1>
       <p>
         Use the latest Sleeper league ID to load linked NFL seasons. No password
@@ -128,7 +111,7 @@ export function Connect({
           required
           pattern="[0-9]{1,24}"
         />
-        <button>Import league</button>
+        <button className="primary">Import league</button>
       </form>
       <details>
         <summary>Find a league by Sleeper username</summary>
@@ -169,7 +152,7 @@ export function Connect({
             required
             defaultValue={new Date().getFullYear()}
           />
-          <button>Find</button>
+          <button className="secondary">Find</button>
         </form>
         <p>{status}</p>
         {choices.map((s) => (
@@ -178,10 +161,10 @@ export function Connect({
           </button>
         ))}
       </details>
-      <button className="secondary" onClick={() => run("demo")}>
-        Explore a four-season demo
+      <button className="demoLink" onClick={() => run("demo")}>
+        <Zap size={17}/> Explore a four-season demo <ArrowUpRight size={16}/>
       </button>
-      <h3>Invited by a league member?</h3>
+      <h3><Ticket size={19}/> Have an invitation?</h3>
       <form
         className="line"
         onSubmit={(e) => {
@@ -195,7 +178,7 @@ export function Connect({
           aria-label="Invitation code"
           placeholder="Invitation code"
         />
-        <button>Join league</button>
+        <button className="secondary">Join league</button>
       </form>
     </section>
   );
