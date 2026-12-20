@@ -45,9 +45,9 @@ The offline numerical benchmark passed 12 of 13 cases. One custom prompt was uns
 From backend with the virtual environment active, run the following commands separately. They print JSON. No API server or OpenAI key is needed.
 
 ```sh
-python -m app.audit
-python -m app.answer_audit
-python -m app.benchmark
+python -m app.quality.audit
+python -m app.quality.answer_audit
+python -m app.quality.benchmark
 ```
 
 The first two use DATABASE_URL or local SQLite. Use `--space ID` or `--league-id ID` for the first command if multiple workspaces exist. Use `--demo` for fictional league snapshots without NFL coverage. The second command is an operator-only aggregate across **all** accounts and workspaces. It reads saved answers and prints counts only. The third runs isolated fictional cases without Supabase. It exits nonzero on incorrect answers or errors and counts unsupported prompts separately. Recheck after imports or scoring corrections. Keep the review sheet's reference values tied to this snapshot.

@@ -240,6 +240,24 @@
 .response details summary {
   width: fit-content;
 }
+.response details.answerCheck {
+  margin: -3px 0 12px;
+  font-size: 12px;
+}
+.answerCheck summary {
+  color: #ffd091;
+  font-weight: 600;
+  cursor: pointer;
+}
+.answerCheck[data-status="verified"] summary {
+  color: var(--mint);
+}
+.answerCheck[data-status="estimated"] summary {
+  color: #9fcdff;
+}
+.answerCheck[data-status="insufficient"] summary {
+  color: #ffb7ac;
+}
 .response details p {
   max-width: 68ch;
   line-height: 1.6;

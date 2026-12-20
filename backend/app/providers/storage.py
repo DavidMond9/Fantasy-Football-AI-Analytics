@@ -17,7 +17,7 @@ def available():
 def storage(write=False):
     url = os.getenv("DATABASE_URL")
     if url:
-        from ..pg import connect
+        from app.storage.pg import connect
         with connect(url) as db:
             db.execute("set local search_path to league_iq")
             yield Store(db, True)

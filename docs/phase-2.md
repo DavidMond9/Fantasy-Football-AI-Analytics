@@ -5,13 +5,13 @@
 Run commands in backend with the virtual environment active. The December 19 shared development deployment is already upgraded. For an existing PostgreSQL 15+ installation with migrations 0002 and 0003, use a schema owner for these commands.
 
 ```sh
-python -m app.usage --install
-python -m app.normalize --rehearse
-python -m app.normalize --apply
-python -m app.normalize
+python -m app.ai.usage --install
+python -m app.commands.normalize --rehearse
+python -m app.commands.normalize --apply
+python -m app.commands.normalize
 ```
 
-The last command verifies the installed views without changes. The installer checks each workspace and season independently and needs an imported season. Fresh SQLite imports through app.migrate install 0004 and 0005 automatically. SQLite API startup creates its own usage table. A separate runtime role needs SELECT, INSERT and UPDATE on league_iq.model_usage. Keep direct database access restricted to trusted operators. Invoker views require the reader's underlying permissions and do not enforce workspace membership themselves.
+The last command verifies the installed views without changes. The installer checks each workspace and season independently and needs an imported season. Fresh SQLite imports through app.commands.migrate install 0004 and 0005 automatically. SQLite API startup creates its own usage table. A separate runtime role needs SELECT, INSERT and UPDATE on league_iq.model_usage. Keep direct database access restricted to trusted operators. Invoker views require the reader's underlying permissions and do not enforce workspace membership themselves.
 
 ## Querying league history
 
@@ -35,11 +35,11 @@ Chat continues to use a disposable query database built only from authorized sna
 
 ## Evidence checks
 
-Run `python -m app.draft_repair` for a dry run against Sleeper. Use `--space ID` or `--league-id ID` if multiple imports exist. The optional `--apply` inserts supported missing draft_stats only, one season at a time. It never changes keeper flags, standings or existing stats. Review provider failures and recheck with app.audit after any inserts.
+Run `python -m app.commands.draft_repair` for a dry run against Sleeper. Use `--space ID` or `--league-id ID` if multiple imports exist. The optional `--apply` inserts supported missing draft_stats only, one season at a time. It never changes keeper flags, standings or existing stats. Review provider failures and recheck with app.quality.audit after any inserts.
 
 The December 19 run found no eligible replacements for the 43 missing player-weeks. The 2023 roster 4 discrepancy occurs upstream too. Sleeper gives 1,692.32 standings points versus 1,693.32 summed weekly points without a reported override. Keep both totals labeled. All 20 imported keeper flags in 2026 matched explicit source flags. Earlier seasons did not supply enough flags to infer keeper status.
 
-Run `python -m app.nfl_history` to measure historical comparisons. Restrict to the regular season and players with four prior positive-snap appearances with known scores, the same observed NFL team and position, and at most one prior adjacent season. Bench appearances count toward history. Team, position and scoring changes limit comparability. Weekly injury notes do not confirm an exit.
+Run `python -m app.quality.nfl_history` to measure historical comparisons. Restrict to the regular season and players with four prior positive-snap appearances with known scores, the same observed NFL team and position, and at most one prior adjacent season. Bench appearances count toward history. Team, position and scoring changes limit comparability. Weekly injury notes do not confirm an exit.
 
 | Year | Strict within-season four-game baseline | Workload including carryover | Comparable fantasy points |
 |---|---:|---:|---:|
@@ -52,7 +52,7 @@ The existing injury replay keeps its own season-only method. For custom queries 
 
 ## Model usage
 
-Run `python -m app.usage` for today or `python -m app.usage --day 2026-12-19` for a UTC date. The server records each model call, grouping calls by a random question ID. No question text, account names, responses or keys are stored in the ledger. Latency is per provider call. Completed provider calls can still produce an unsatisfactory answer.
+Run `python -m app.ai.usage` for today or `python -m app.ai.usage --day 2026-12-19` for a UTC date. The server records each model call, grouping calls by a random question ID. No question text, account names, responses or keys are stored in the ledger. Latency is per provider call. Completed provider calls can still produce an unsatisfactory answer.
 
 Set these optional values in backend/.env and restart each backend using the shared project. Keep limits consistent across instances.
 

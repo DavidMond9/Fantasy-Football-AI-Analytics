@@ -63,6 +63,13 @@ function Scoreboard({ grid }: { grid: Grid }) {
   );
 }
 
+const checkLabels = {
+  verified: "Numbers checked",
+  estimated: "Estimate",
+  partial: "Partial results",
+  insufficient: "Insufficient evidence",
+};
+
 export function Answer({ m }: { m: Message }) {
   const ranked = m.rows.length > 0;
   const groups = m.tables ?? [];
@@ -77,6 +84,12 @@ export function Answer({ m }: { m: Message }) {
         </span>
       </div>
       <div className="headline">{m.summary}</div>
+      {m.validation && (
+        <details className="answerCheck" data-status={m.validation.status}>
+          <summary>{checkLabels[m.validation.status]}</summary>
+          <p>{m.validation.reason}</p>
+        </details>
+      )}
       {m.refreshed && (
         <div className="note">
           Recalculated from the latest imported lineups

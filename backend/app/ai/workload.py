@@ -1,7 +1,7 @@
 """Rank changes in offensive usage for regular-season fantasy starts."""
 from math import isfinite
 
-from ..impact import cross_season_metrics, metrics
+from app.analytics.impact import cross_season_metrics, metrics
 
 LABELS = {"target_share": "target share", "targets": "targets",
           "carries": "carries", "snap_share": "offensive snap share"}

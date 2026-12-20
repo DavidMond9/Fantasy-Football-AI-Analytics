@@ -32,6 +32,10 @@ export type TradeDetail = {
 export type Message = {
   trade_details?: TradeDetail[];
   validation_note?: string;
+  validation?: {
+    status: "verified" | "estimated" | "partial" | "insufficient";
+    reason: string;
+  };
   question: string;
   metric_label?: string;
   metrics?: [string, number | string][];
