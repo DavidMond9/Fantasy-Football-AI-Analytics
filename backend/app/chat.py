@@ -1,6 +1,8 @@
 import os
 from contextlib import closing
 
+from .ai.scope import resolve_scope
+from .ai.tools import simple_tool, run_tool
 from .trades import trade_answer
 from .warehouse import warehouse
 
@@ -32,10 +34,27 @@ METHOD = {
 
 
 async def answer(data, question, previous, seasons=None, deep=False):
-    replay = scenario(question, seasons or [data])
+    available = seasons or [data]
+    years = resolve_scope(question, previous, available) if question not in PROMPTS else None
+    imported = {s["year"] for s in available}
+    if years is not None and (not years or set(years) - imported):
+        missing = ", ".join(map(str, sorted(set(years) - imported)))
+        return dict(summary=(f"No imported data for {missing}." if missing else "No seasons selected."),
+                    explanation="Available seasons include " + ", ".join(map(str, sorted(imported))) + ".",
+                    years=[], rows=[])
+    selected = [s for s in available if not years or s["year"] in years]
+    replay = scenario(question, selected)
     if replay is not None:
         return replay
     ready = bool(os.getenv("OPENAI_API_KEY"))
+    if question not in PROMPTS and not deep:
+        spec = simple_tool(question, previous)
+        if spec:
+            try:
+                return dict(run_tool(spec, available, years or [max(imported)]), calculation=spec)
+            except ValueError as exc:
+                if not ready:
+                    return dict(summary=str(exc), rows=[], years=years or [max(imported)])
     if ready and (deep or question not in PROMPTS or
                   (seasons and PROMPTS[question][0] in ("luck", "impact"))):
         return await investigate(seasons or [data], question, previous, deep)

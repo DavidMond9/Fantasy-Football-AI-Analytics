@@ -32,7 +32,7 @@ def init():
                           "nfl_week","draft_stats","refreshed","model_usage"):
                 query(f"select 1 from {table} limit 0")
     else:
-        path = Path(__file__).resolve().parents[3] / "supabase/migrations/0002_workspace.sql"
+        path = Path(__file__).resolve().parents[2] / "database/migrations/0002_workspace.sql"
         with database() as query:
             for statement in path.read_text().split(";"):
                 if statement.strip().startswith("create table"):

@@ -42,7 +42,7 @@ The offline numerical benchmark passed 12 of 13 cases. One custom prompt was uns
 
 ## Reproduce
 
-From apps/api with the virtual environment active, run the following commands separately. They print JSON. No API server or OpenAI key is needed.
+From backend with the virtual environment active, run the following commands separately. They print JSON. No API server or OpenAI key is needed.
 
 ```sh
 python -m app.audit

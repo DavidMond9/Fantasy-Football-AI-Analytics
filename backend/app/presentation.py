@@ -38,7 +38,7 @@ def table(e):
 
 def present(message):
     evidence = message.get("evidence", [])
-    data = {k: v for k, v in message.items() if k not in ("evidence", "source", "support", "breakdowns")}
+    data = {k: v for k, v in message.items() if k not in ("evidence", "source", "support", "breakdowns", "calculation")}
     for field in ("summary", "explanation", "caveats"):
         if field in data:
             data[field] = compact(data[field])

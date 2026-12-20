@@ -14,7 +14,7 @@ from fastapi import HTTPException
 
 from .db import database
 
-DDL = Path(__file__).resolve().parents[3] / "supabase/migrations/0005_model_usage.sql"
+DDL = Path(__file__).resolve().parents[2] / "database/migrations/0005_model_usage.sql"
 
 
 def today():

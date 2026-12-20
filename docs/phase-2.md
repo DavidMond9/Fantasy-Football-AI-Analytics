@@ -2,7 +2,7 @@
 
 ## Deployment
 
-Run commands in apps/api with the virtual environment active. The December 19 shared development deployment is already upgraded. For an existing PostgreSQL 15+ installation with migrations 0002 and 0003, use a schema owner for these commands.
+Run commands in backend with the virtual environment active. The December 19 shared development deployment is already upgraded. For an existing PostgreSQL 15+ installation with migrations 0002 and 0003, use a schema owner for these commands.
 
 ```sh
 python -m app.usage --install
@@ -54,7 +54,7 @@ The existing injury replay keeps its own season-only method. For custom queries 
 
 Run `python -m app.usage` for today or `python -m app.usage --day 2026-12-19` for a UTC date. The server records each model call, grouping calls by a random question ID. No question text, account names, responses or keys are stored in the ledger. Latency is per provider call. Completed provider calls can still produce an unsatisfactory answer.
 
-Set these optional values in apps/api/.env and restart each backend using the shared project. Keep limits consistent across instances.
+Set these optional values in backend/.env and restart each backend using the shared project. Keep limits consistent across instances.
 
 - AI_DAILY_CALL_LIMIT counts attempts across the entire database per UTC day. Blank is unlimited. Zero blocks all calls. A question can take several calls and stop partway through if the limit is reached. Failed requests still consume an attempt. Interrupted requests can remain pending. Built-in calculations remain available.
 - AI_RATES_PER_MILLION accepts JSON such as `{"example-model":[2,0.5,10]}` with illustrative rates only. Use the exact model ID and current USD rates per million uncached input, cached input and output tokens. Missing prices leave estimates unknown. Prices are applied when the call finishes. Estimates cover only priced calls with usage returned and are not invoices or a dollar cap.

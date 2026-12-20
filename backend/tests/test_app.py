@@ -15,6 +15,29 @@ from app.demo import sample
 
 
 class WorkspaceTest(unittest.TestCase):
+    def test_rankings_follow_up_and_saved_history(self):
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, {
+            "DATABASE_URL": "", "SQLITE_PATH": folder + "/test.sqlite3", "SECURE_COOKIES": "0",
+            "OPENAI_API_KEY": "mock-only"
+        }), patch("app.chat.investigate", side_effect=AssertionError("unexpected model call")), \
+                TestClient(app, headers={"x-league-iq": "1"}) as client:
+            client.post("/auth/register", json={"username": "owner", "password": "sample-password"}).raise_for_status()
+            league = client.post("/imports", json={"league_id": "demo"}).json()
+            url = "/spaces/" + league["id"]
+            questions = ["Rank managers by points against across 2024 and 2026.", "What about 2025?"]
+            replies = []
+            for question, years in zip(questions, [[2024, 2026], [2025]], strict=True):
+                response = client.post(url + "/chat", json={"question": question})
+                response.raise_for_status()
+                reply = response.json()
+                self.assertEqual(reply["years"], years)
+                self.assertEqual(len(reply["chart"]["labels"]), 4)
+                self.assertEqual(reply["tables"][0]["columns"][1], "Points against")
+                self.assertNotIn("calculation", reply)
+                self.assertNotIn("evidence", reply)
+                replies.append(reply)
+            self.assertEqual(client.get(url).json()["messages"], replies)
+
     def test_membership_and_chat(self):
         with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, {
             "DATABASE_URL": "", "SQLITE_PATH": folder + "/test.sqlite3", "SECURE_COOKIES": "0"

@@ -1,4 +1,4 @@
-"""Read-only coverage report for one imported Sleeper workspace. Run from apps/api."""
+"""Read-only coverage report for one imported Sleeper workspace. Run from backend."""
 import argparse
 from collections import Counter, defaultdict
 from contextlib import closing

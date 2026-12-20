@@ -1,4 +1,4 @@
-"""One-way SQLite import. No writes to either source. Run from apps/api."""
+"""One-way SQLite import. No writes to either source. Run from backend."""
 import argparse
 from contextlib import ExitStack, closing
 import hashlib
@@ -13,7 +13,7 @@ import psycopg
 from .pg import connect
 from .providers.storage import cache
 
-MIGRATIONS = Path(__file__).resolve().parents[3] / "supabase/migrations"
+MIGRATIONS = Path(__file__).resolve().parents[2] / "database/migrations"
 WORKSPACE = {
     "accounts": "id,username,password_hash",
     "spaces": "id,owner,source,external_id,name,updated",
@@ -110,7 +110,7 @@ def main():
     if args.apply or args.rehearse:
         url = os.getenv("SUPABASE_MIGRATION_URL")
         if not url:
-            parser.error("Set SUPABASE_MIGRATION_URL in apps/api/.env first")
+            parser.error("Set SUPABASE_MIGRATION_URL in backend/.env first")
     try:
         migrate(url, rollback=args.rehearse)
     except psycopg.Error as exc:

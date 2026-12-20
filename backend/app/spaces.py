@@ -113,7 +113,7 @@ async def ask(space: str, body: Question, user=Depends(current)):
             "select payload from seasons where space=? order by year desc", space)]
     if not seasons:
         raise HTTPException(404, "Import a league first.")
-    recent = [dict(question=m["question"], answer=m["summary"][:800],
+    recent = [dict(question=m["question"], answer=m["summary"][:800], calculation=m.get("calculation"),
                    years=m.get("years") or ("all" if m.get("all_seasons") else [m.get("year")]),
                    method=m.get("explanation", "")[:800]) for m in context[-3:]]
     question = body.question.strip()
