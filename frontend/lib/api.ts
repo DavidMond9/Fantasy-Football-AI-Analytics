@@ -52,6 +52,7 @@ export type Message = {
   tables?: {
     title?: string;
     inline?: boolean;
+    simulation_year?: number;
     verified?: number;
     columns: string[];
     rows: (string | number | null)[][];

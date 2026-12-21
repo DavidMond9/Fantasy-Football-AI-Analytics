@@ -73,6 +73,46 @@ def _claims(text, labels):
         yield Decimal(raw), bool(match[2])
 
 
+_SUBJECT = {"team", "team name", "player", "player name", "manager", "manager name"}
+_POINTS = {"points", "pts", "pf", "fantasy points", "points for", "total points", "score"}
+_SCORE_CLAIM = re.compile(
+    r"\s+(?:scored|put up|posted|recorded)\s+" + _NUMBER.pattern + r"\s+(?:fantasy\s+)?(?:points?|pts?)\b",
+    re.I,
+)
+
+
+def _misattributed_score(summary, tables):
+    """Check explicit 'Name scored N points' claims where rows have an unambiguous score."""
+    scores = {}
+    for table in tables:
+        columns = [key.replace("_", " ").strip().lower() for key in table["columns"]]
+        metrics = [i for i, key in enumerate(columns) if key in _POINTS]
+        subjects = [i for i, key in enumerate(columns) if key in _SUBJECT]
+        if len(metrics) != 1 or len(subjects) != 1:
+            continue
+        for row in table["rows"]:
+            name, amount = row[subjects[0]], _number(row[metrics[0]])
+            if isinstance(name, str) and name.strip() and amount is not None:
+                scores.setdefault(name.strip().lower(), set()).add(amount)
+
+    text = summary.lower().replace("**", "").replace("−", "-")
+    names = sorted(scores, key=len, reverse=True)
+    for claim in _SCORE_CLAIM.finditer(text):
+        prefix = text[:claim.start()]
+        for name in names:
+            if not prefix.endswith(name):
+                continue
+            before = prefix[:-len(name)]
+            if before and (before[-1].isalnum() or before[-1] == "_"):
+                continue
+            if re.search(r"(?:\band|\bor|&)\s+$", before):
+                break
+            if not _matches(Decimal(claim[1].replace(",", "")), False, scores[name]):
+                return True
+            break
+    return False
+
+
 def _check(result):
     tables = {}
     for item in result.get("evidence", []):
@@ -123,6 +163,8 @@ def _check(result):
     claims = list(_claims(text, labels))
     if any(not _matches(n, percent, numbers) for n, percent in claims):
         return "failed", "A reported number could not be matched to the results."
+    if _misattributed_score(result.get("summary") or "", tables.values()):
+        return "failed", "A named team or player score does not match its own results."
     if incomplete or any(t.get("truncated") for t in tables.values()) or _LIMITED.search(text):
         return "partial", "Some results or supporting details are incomplete."
     if _ESTIMATE.search(text):

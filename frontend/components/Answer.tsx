@@ -6,7 +6,8 @@ import {
   CircleCheck, Info, Table2,
 } from "lucide-react";
 import type { Message } from "../lib/api";
-import { ScoreChart, chartFor } from "./ScoreChart";
+import { chartFor } from "../lib/chart";
+import { ScoreChart } from "./ScoreChart";
 import { TradeBreakdown } from "./TradeBreakdown";
 import s from "./Answer.module.css";
 
@@ -136,7 +137,11 @@ function matchesChart(grid: Grid, chart: Message["chart"]) {
 }
 
 export function Answer({ m }: { m: Message }) {
-  const chart = chartFor(m);
+  const [selected, setSelected] = useState<number>();
+  const years = [...new Set(m.tables?.flatMap(t => t.simulation_year ? [t.simulation_year] : []))];
+  const index = Math.max(0, years.indexOf(selected ?? years[0]));
+  const tables = m.tables?.filter(t => !t.simulation_year || t.simulation_year === years[index]);
+  const chart = chartFor({ ...m, tables });
   const status = m.validation?.status;
   const Check = status === "verified" ? CircleCheck : Info;
   const highlights = [...new Set(m.insights?.filter(Boolean))].filter(v => v !== m.summary);
@@ -153,7 +158,15 @@ export function Answer({ m }: { m: Message }) {
           </details>
         )}
       </header>
-      <h2 className={s.headline}>{m.summary}</h2>
+      {years.length > 1 && (
+        <div className={s.seasons} role="group" aria-label="Schedule simulation season">
+          {years.map((year, i) => (
+            <button key={year} type="button" aria-pressed={index === i}
+              onClick={() => setSelected(year)}>{year}</button>
+          ))}
+        </div>
+      )}
+      <h2 className={s.headline}>{index ? m.insights?.[index - 1] ?? m.summary : m.summary}</h2>
       {m.refreshed && <p className={s.note}>Updated with the latest imported lineups.</p>}
       {!!m.metrics?.length && (
         <dl className={s.metrics}>
@@ -171,15 +184,15 @@ export function Answer({ m }: { m: Message }) {
           truncated: false,
         }} />
       )}
-      {!!highlights.length && <ul className={s.highlights}>
+      {!years.length && !!highlights.length && <ul className={s.highlights}>
         {highlights.map((v, i) => <li key={i}>{v}</li>)}
       </ul>}
       {m.explanation && m.explanation !== m.summary && !highlights.includes(m.explanation) &&
         <p className={s.copy}>{m.explanation}</p>}
       {m.trade_details?.map((trade, i) => <TradeBreakdown key={i} trade={trade} />)}
-      {m.tables?.map((grid, i) => (
-        <Results key={i} grid={grid}
-          collapsed={(!grid.inline && !!grid.title) || matchesChart(grid, chart)} />
+      {tables?.map((grid, i) => (
+        <Results key={`${grid.simulation_year ?? ""}-${i}`} grid={grid}
+          collapsed={(!grid.inline && !!grid.title) || (grid.columns.length <= 3 && matchesChart(grid, chart))} />
       ))}
       {m.validation_note && <p className={s.note}>{m.validation_note}</p>}
       {m.method && m.method !== m.explanation && (

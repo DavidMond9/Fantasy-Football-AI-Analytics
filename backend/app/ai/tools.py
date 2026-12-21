@@ -1,6 +1,7 @@
 """Small, explicit calculation vocabulary shared by local and model-driven plans."""
 import re
 
+from app.analytics.simulation import simulate
 from .calculations import calculate
 from .workload import workload, LABELS
 
@@ -11,7 +12,7 @@ RANKINGS = {
     "keeper_points": "keeper points", "exclude_round": "points excluding a round",
     "wins": "wins", "trades": "trades",
 }
-NAMES = [*RANKINGS, *LABELS]
+NAMES = [*RANKINGS, *LABELS, "random_schedule"]
 TOOL_FIELDS = {
     "metric": {"type": "string", "enum": ["", *NAMES]},
     "mode": {"type": "string", "enum": ["answer", "evidence"]},
@@ -30,6 +31,9 @@ then inspect the returned tables and continue. Otherwise set metric empty, mode 
 Default parameters: position "", direction drop, limit 10, round_number 0.
 Rankings aggregate regular seasons by manager. points_against and points_for are totals.
 schedule_luck ranks expected minus actual wins. wins uses standings. trades counts deals.
+random_schedule simulates each selected season separately using independent uniform weekly
+opponents and fixed scores. It reports win percentiles, perfect-season odds and actual minus
+expected wins (negative = unlucky). No playoff odds, team filters or combined totals.
 exclude_round removes one draft round without replacements (set round_number).
 Workload metrics target_share, targets, carries, snap_share rank single starts with the
 largest change vs the previous four eligible games, with prior season carryover. Position
@@ -41,6 +45,10 @@ results as a reason to check coverage or change strategy. Never repeat a failed 
 
 def run_tool(spec, seasons, years):
     metric = spec["metric"]
+    if metric == "random_schedule":
+        if spec.get("position") or spec.get("round_number"):
+            raise ValueError("Schedule simulation cannot filter positions or rounds.")
+        return simulate([s for s in seasons if s["year"] in years])
     if metric in LABELS:
         return workload(seasons, years, metric, spec.get("position") or None,
                         spec.get("direction", "drop"), spec.get("limit", 10))
@@ -56,6 +64,12 @@ def simple_tool(question, previous):
     time = r"(?:20\d\d(?:\s*(?:-|–|through|to|and|,)\s*20\d\d)*|all seasons|all[- ]time|(?:this|last|current) season|(?:past|last) (?:\d+|two|three|four) seasons)"
     text = re.sub(rf"^(?:in |for |across )?{time}[, ]+","",text)
     text = re.sub(rf" (?:in |for |across |from |during )?(?:the )?{time}(?: combined)?$", "", text)
+    if "combined" not in question.casefold() and re.fullmatch(
+            r"(?:simulate|randomize|shuffle|reshuffle) (?:the |our |each team's |every team's )?"
+            r"(?:random |randomized )?(?:regular[- ]season )?schedules?"
+            r"|(?:what if|what would happen if) (?:we |everyone |each team |every team )"
+            r"(?:had|got) (?:a )?random schedules?", text):
+        return {"metric": "random_schedule"}
     if re.search(r"regular[- ]season", text) and "trades" in text:
         return None
     text = text.replace("regular-season ", "").replace("regular season ", "")

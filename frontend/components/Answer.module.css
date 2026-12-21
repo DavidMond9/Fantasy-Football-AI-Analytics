@@ -16,6 +16,20 @@
   container-type: inline-size;
 }
 .answer :is(summary, button) { cursor: pointer; }
+.seasons { display: flex; flex-wrap: wrap; gap: 8px; }
+.seasons button {
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--dim);
+  font-weight: 700;
+}
+.seasons button[aria-pressed="true"] {
+  background: var(--lime);
+  border-color: var(--lime);
+  color: #0b1019;
+}
 .answer summary { list-style: none; }
 .answer summary::-webkit-details-marker { display: none; }
 .answer svg { flex-shrink: 0; }

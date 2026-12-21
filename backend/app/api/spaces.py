@@ -12,6 +12,7 @@ from app.api.auth import current
 from app.validation.review import review
 from app.api.presentation import present
 from app.analytics.scenarios import scenario
+from app.analytics.simulation import PROMPT as SIMULATION_PROMPT
 from app.analytics.trades import restore, saved_trade
 from app.ai.chat import PROMPTS, answer
 from app.ai.analyst import model_name
@@ -30,7 +31,7 @@ def session(user=Depends(current)):
         spaces = [dict(id=r["id"], name=r["name"], admin=r["owner"] == user, source=r["source"],
                        updated=r["updated"], external=r["external_id"]) for r in rows]
         return dict(username=q("select username from accounts where id=?", user).fetchone()["username"],
-                    spaces=spaces, model=model_name(), prompts=list(PROMPTS), ai=bool(os.getenv("OPENAI_API_KEY")))
+                    spaces=spaces, model=model_name(), prompts=[*PROMPTS, SIMULATION_PROMPT], ai=bool(os.getenv("OPENAI_API_KEY")))
 
 
 class Import(BaseModel):

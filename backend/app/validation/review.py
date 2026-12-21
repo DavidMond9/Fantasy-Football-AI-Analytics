@@ -2,6 +2,7 @@
 from .evidence import check_evidence
 from .rankings import check_rankings
 from .scenarios import check_scenario
+from .simulation import check_simulation
 
 
 def assess(answer, seasons, shortcut=None):
@@ -18,6 +19,8 @@ def assess(answer, seasons, shortcut=None):
     if metric:
         years = answer.get("years")
         selected = [s for s in seasons if years is None or s["year"] in years]
+        if metric == "random_schedule":
+            return check_simulation(answer, selected)
         return check_rankings(answer, selected, metric, rnd)
     if answer.get("evidence"):
         return check_evidence(answer)
@@ -34,4 +37,3 @@ def review(answer, seasons, shortcut=None):
     elif answer.get("validation_note") and status == "verified":
         status, reason = "partial", answer["validation_note"]
     return dict(answer, validation={"status": status, "reason": reason})
-

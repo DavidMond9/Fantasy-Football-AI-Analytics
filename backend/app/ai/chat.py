@@ -59,7 +59,7 @@ async def _answer(data, question, previous, seasons, deep):
             try:
                 return dict(run_tool(spec, available, years or [max(imported)]), calculation=spec)
             except ValueError as exc:
-                if not ready:
+                if not ready or spec["metric"] == "random_schedule":
                     return dict(summary=str(exc), rows=[], years=years or [max(imported)])
     if ready and (deep or question not in PROMPTS or
                   (seasons and PROMPTS[question][0] in ("luck", "impact"))):
